@@ -184,13 +184,23 @@ Non-trivial work runs through subagents in `.claude/agents/`, driven by the `/fe
 
 How it runs:
 
-1. `planner` (read-only) returns a plan cut into slices ("Slices and reviewability"): per slice a table of files with what and why and `core` or `boilerplate`, a risk tier, the checks, the flags and a mode recommendation with a rough token cost. A person approves it before any file is touched.
+1. `planner` (read-only) returns the acceptance criteria (below) and a plan cut into slices ("Slices and reviewability"): per slice a table of files with what and why and `core` or `boilerplate`, a risk tier, the checks, the flags and a mode recommendation with a rough token cost. A person approves it before any file is touched.
 2. `executor` (the only agent that writes) implements one slice at a time with a fast check after each step (typecheck and the unit test of what changed). At the end of a slice it runs typecheck and test of the affected projects, measures the slice (`git diff --numstat` minus the uncounted files), writes the report for the owner and stops (or commits, if the owner allowed it). The full pass (lint, typecheck, test, plus build and integration tests when the API changed) runs once, at the last slice of the feature, and also in any slice that touches a migration. Steps marked independent may run in parallel in the same working tree, in separate directories (no git worktrees: they lack `node_modules` and the git-ignored env files).
 3. `reviewer` (read-only, fresh context) reads the listed files only, runs no `nx`, reports at most 8 findings and ends with `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`. At most two rounds; the second looks only at the fixes.
 4. `architect` (read-only, full mode only) checks structural fit once, with the same verdict format. No loop.
-5. The final report carries a token table (one row per subagent run) so the cost of the cycle is visible, and the "MAP.md: update needed" line.
+5. The final report opens with the acceptance criteria and their statuses, carries a token table (one row per subagent run) so the cost of the cycle is visible, and the "MAP.md: update needed" line.
 
 Every agent starts from `.claude/agent-brief.md`: the rules in one line each, a map of ARCHITECTURE.md by section, and the output rules below. It replaces reading AGENTS.md, ARCHITECTURE.md and SECURITY.md whole (about 22k tokens). When a rule here changes, change the matching line in the brief. A person makes the commit. Small changes (a typo, a one-line config edit, a rename) skip the cycle.
+
+### Acceptance criteria (owner, 2026-12-16)
+
+Green checks show that the code works, not that it does what was asked. So every feature run through the cycle has acceptance criteria.
+
+- The planner writes numbered criteria (`AC-1`…) at the top of the plan, as many as the request really has and no filler: observable behaviour, including what must not happen where that matters. Each names its check (`test`, `command`, `code` or `manual`) and the slice that closes it. The owner approves them with the plan; after that they change only with the owner.
+- Each criterion gets one of three statuses: `PASS`, `FAIL` or `MANUAL CHECK REQUIRED` (in Russian reports «требуется мануальная проверка»). `PASS` needs evidence: a spec and test name, a command result line, or `file:line` for a `code` check.
+- What only a device or a real external service can show is `MANUAL CHECK REQUIRED`, never `PASS` by reading the code. This keeps the report from looking more certain than it is; the cost is that the owner still has a checklist to run.
+- The executor marks the criteria of each slice, the reviewer checks them against the code, and the final report lists all of them. A feature with a `FAIL` or an unfinished manual check is not reported as accepted.
+- Changes that skip the cycle have no criteria.
 
 ### Output discipline (for every agent and for the main session)
 

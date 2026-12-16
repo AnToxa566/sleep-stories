@@ -62,6 +62,13 @@ Security:
 
 When you change one of these lines, change AGENTS.md too.
 
+## Acceptance criteria (source: AGENTS.md, "Acceptance criteria")
+
+1. Every plan opens with numbered criteria (`AC-1`…), as many as the request really has, never padded: observable behaviour, each with a check (`test`, `command`, `code`, `manual`) and the slice that closes it. The owner approves them with the plan; after that they change only with the owner.
+2. Three statuses, no others: `PASS` (only with evidence: spec and test name, command result line, or `file:line` for `code`), `FAIL`, `MANUAL CHECK REQUIRED` (in Russian reports «требуется мануальная проверка»).
+3. What only a device or a real external service can show is `MANUAL CHECK REQUIRED`, never `PASS` by reading the code. A criterion with an automatic part and a manual part is split in two.
+4. A feature with a `FAIL` or an unfinished manual check is not reported as accepted.
+
 ## Working rules
 
 - Language: code, comments, commit messages and docs in English; user-facing copy in Russian. TypeScript strict.

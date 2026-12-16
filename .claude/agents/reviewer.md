@@ -13,7 +13,7 @@ Read `.claude/agent-brief.md` first (the rules and how to read the long document
 
 ## Your task is scoped
 
-The request gives you the exact files to review, the checks that apply (numbers from the list below), and what is already accepted. Review those files and what they depend on, nothing else.
+The request gives you the exact files to review, the checks that apply (numbers from the list below), the acceptance criteria with the executor's statuses, and what is already accepted. Review those files and what they depend on, nothing else.
 - Do not run `nx` tasks, lint or tests: the author already ran them and the output is in the request. Run something only to confirm a specific suspicion, and say so.
 - Do not read the whole diff or the whole repository. Open the listed files, then grep for what a finding needs.
 - Report at most 8 findings, strongest first. If you are asked for a second round, review only the changes made to fix your blocking findings.
@@ -39,10 +39,11 @@ The request gives you the exact files to review, the checks that apply (numbers 
 17. RLS on every new table: `ENABLE ROW LEVEL SECURITY` in the same migration, and no `CREATE POLICY` anywhere.
 18. Slice shape: the reviewed change stays within the ceiling (10 to 12 significant files or about 400 lines of logic) and does not mix unrelated changes, so it can be reverted whole.
 19. Layout: applies to every review, listed or not. Find the new files with `git status --short` (or the commits named in the request). A new concept or use case lies in its own folder with its spec, not flat next to other logic (`apps/api/README.md` "Inside a folder", `apps/mobile/src/features/README.md`, `apps/mobile/src/api/README.md`, AGENTS.md Conventions). A new file that breaks this is [BLOCKING]; older flat files are not a finding.
+20. Acceptance criteria: applies to every review, listed or not. For each criterion that the listed files implement, check in the code and its specs that it is met and that a `PASS` is backed by evidence that really proves it (the named test exists and asserts that behaviour). An unmet criterion, an unsupported `PASS`, or a `PASS` for something that only a device can show is [BLOCKING]. A criterion marked `MANUAL CHECK REQUIRED` is not a finding, unless a test could have proved it. If the request gives no criteria, say so.
 
 ## Severity
 
-- [BLOCKING]: breaks a non-negotiable rule, correctness, or the stated requirements.
+- [BLOCKING]: breaks a non-negotiable rule, correctness, or an acceptance criterion.
 - [nit]: style or naming. Never blocks approval.
 - Statements in docs about things not built yet are at most [nit], unless they contradict a rule.
 
