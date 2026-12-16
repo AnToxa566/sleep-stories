@@ -19,9 +19,9 @@ import { formatPosition } from '../../../format/plural';
 import { deriveRow } from './rows';
 
 // How long a row must be held still before it can be dragged. Tune it here. React Native's own
-// default is 500. A finger that moves more than 10 points before this cancels the hold, so a
+// default is 300. A finger that moves more than 10 points before this cancels the hold, so a
 // scroll or a swipe does not start a drag.
-const HOLD_TO_DRAG_MS = 500;
+const HOLD_TO_DRAG_MS = 300;
 // Width of the «Убрать» button revealed by a swipe left (design frame 2a·7).
 export const REMOVE_WIDTH = 96;
 // Past this share of the row width a swipe removes the row without a tap.
