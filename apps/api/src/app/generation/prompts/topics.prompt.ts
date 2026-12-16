@@ -1,9 +1,12 @@
 import type { StoryStyle } from '@sleep-stories/contracts';
 import { renderList } from './render';
 
-// Approved by the owner after manual tests on 2026-10-30. Change the text only together
-// with a new version string, so a log line says which wording produced a topic list.
-export const TOPICS_PROMPT_VERSION = 'topics-v1';
+// topics-v1 was approved by the owner after manual tests on 2026-10-30. topics-v2
+// (2026-12-16) keeps the kind word out of a title, because the voicing says it before the
+// title (audio-renderer/spoken-text.ts); no generation with it has been checked yet.
+// Change the text only together with a new version string, so a log line says which
+// wording produced a topic list.
+export const TOPICS_PROMPT_VERSION = 'topics-v2';
 
 // Static for every user. It holds no user data (SECURITY.md, rule 7); the choices and
 // the typed interests go into the user message below. The reply format is not described
@@ -28,6 +31,11 @@ export const TOPICS_SYSTEM_PROMPT = `Ты придумываешь темы дл
 - От трёх до девяти слов, естественный русский язык, без кавычек и без точки в конце.
 - Спокойное, образное, конкретное. Не заголовок-приманка: никаких «шокирующих», «невероятных», «тайн», «секретов», «10 причин», восклицательных знаков и вопросов-ловушек.
 - Не упоминай сон и засыпание в названии («перед сном», «для крепкого сна» и т.п.).
+- Перед названием приложение само произносит «Сказка», «История» или «Факт». Поэтому не начинай название со слов «сказка», «история», «факт», «рассказ» и подобных. Название должно хорошо звучать сразу после этого слова.
+- Примеры для fairy_tale: «Про ёжика, который искал тёплый листок», «Как барсук топил свою печку». Не «Сказка о ёжике».
+- Примеры для history: «Как в старину делали бумагу», «Один день мельника у реки». Не «История бумаги».
+- Примеры для facts: «Как ночью распускается кувшинка», «Где зимуют божьи коровки». Не «Факт о кувшинках».
+- Это примеры формы. Сами эти темы не предлагай.
 
 РАЗНООБРАЗИЕ
 - Распредели темы между выбранными стилями примерно поровну. Используй каждый выбранный интерес минимум в одной теме, если тем хватает. Остальные темы распредели между интересами равномерно.
