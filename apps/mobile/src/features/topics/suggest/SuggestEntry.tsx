@@ -36,19 +36,21 @@ export function SuggestFooter({ suggesting, onOpen }: Props) {
   );
 }
 
-// The empty list. With a style filter on, the design's text promises topics «в этом стиле»;
-// with no style chosen the list is simply empty, so the end-of-list text is used.
+// The empty list. With a style filter on, the design's text promises topics «в этом стиле»
+// («в выбранных стилях» for several); with no style chosen the list is simply empty, so the
+// end-of-list text is used.
 export function SuggestEmpty({
   suggesting,
   onOpen,
-  styleFiltered,
-}: Props & { styleFiltered: boolean }) {
+  styleCount,
+}: Props & { styleCount: number }) {
   const copy = strings.topics.suggest;
+  const styledBody = styleCount === 1 ? copy.emptyBodyStyle : copy.emptyBodyStyles;
   return (
     <View style={styles.empty}>
       <View style={styles.texts}>
         <Text style={styles.title}>{strings.topics.empty}</Text>
-        <Text style={styles.body}>{styleFiltered ? copy.emptyBodyStyle : copy.footerBody}</Text>
+        <Text style={styles.body}>{styleCount === 0 ? copy.footerBody : styledBody}</Text>
       </View>
       <Pressable
         accessibilityRole="button"

@@ -3,24 +3,22 @@ import {
   DEFAULT_FILTER,
   HEARD_OPTIONS,
   READY_OPTIONS,
-  styleChips,
   filterFromParams,
   heardChipLabel,
-  keepOwnStyle,
+  keepOwnStyles,
   readyChipLabel,
   readyParamRequested,
   topicsPath,
   topicsQuery,
   withHeard,
   withReady,
-  withStyle,
   type HeardFilter,
   type ReadyFilter,
 } from './topic-filter';
 
 describe('topic filter', () => {
   it('hides nothing and sends nothing for the default filter', () => {
-    expect(DEFAULT_FILTER).toEqual({ style: null, ready: 'all', heard: 'all' });
+    expect(DEFAULT_FILTER).toEqual({ styles: [], ready: 'all', heard: 'all' });
     expect(topicsQuery(DEFAULT_FILTER)).toEqual({});
     expect(topicsPath(DEFAULT_FILTER)).toBe('/topics');
   });
@@ -41,17 +39,34 @@ describe('topic filter', () => {
   });
 
   it('builds the request path in the order style, ready, heard', () => {
-    const filter = withHeard(withReady(withStyle(DEFAULT_FILTER, 'fairy_tale'), 'ready'), 'new');
+    const filter = withHeard(
+      withReady({ ...DEFAULT_FILTER, styles: ['fairy_tale'] }, 'ready'),
+      'new',
+    );
     expect(topicsPath(filter)).toBe('/topics?style=fairy_tale&ready=true&heard=false');
     expect(topicsPath(withHeard(DEFAULT_FILTER, 'heard'))).toBe('/topics?heard=true');
   });
 
+  it('writes one style= for each chosen style', () => {
+    expect(topicsPath({ ...DEFAULT_FILTER, styles: ['facts', 'history'] })).toBe(
+      '/topics?style=facts&style=history',
+    );
+    expect(topicsPath({ ...DEFAULT_FILTER, styles: ['facts', 'fairy_tale', 'history'] })).toBe(
+      '/topics?style=facts&style=fairy_tale&style=history',
+    );
+  });
+
   it('resets a choice with «Все» and keeps the query inside the contract', () => {
     expect(topicsQuery(withReady(withReady(DEFAULT_FILTER, 'not'), 'all'))).toEqual({});
-    for (const style of [null, 'facts', 'fairy_tale', 'history'] as const) {
+    for (const styles of [
+      [],
+      ['facts'],
+      ['fairy_tale', 'history'],
+      ['facts', 'fairy_tale', 'history'],
+    ] as const) {
       for (const ready of ['all', 'ready', 'not'] as const) {
         for (const heard of ['all', 'new', 'heard'] as const) {
-          const query = topicsQuery({ style, ready, heard });
+          const query = topicsQuery({ styles, ready, heard });
           expect(TopicsQuerySchema.safeParse(query).success).toBe(true);
         }
       }
@@ -62,7 +77,6 @@ describe('topic filter', () => {
     const before = { ...DEFAULT_FILTER };
     withReady(DEFAULT_FILTER, 'ready');
     withHeard(DEFAULT_FILTER, 'heard');
-    withStyle(DEFAULT_FILTER, 'history');
     expect(DEFAULT_FILTER).toEqual(before);
   });
 
@@ -86,20 +100,6 @@ describe('topic filter', () => {
     const heard: HeardFilter[] = ['all', 'new', 'heard'];
     expect(ready.map(readyChipLabel)).toEqual(['Готовность', 'Готовые', 'Неготовые']);
     expect(heard.map(heardChipLabel)).toEqual(['Прослушивание', 'Непрослушанные', 'Прослушанные']);
-  });
-
-  it('offers «Все» first and every style once while the settings are unknown', () => {
-    const chips = styleChips(undefined);
-    expect(chips.map((chip) => chip.style)).toEqual([null, 'facts', 'fairy_tale', 'history']);
-    expect(chips[0].label).toBe('Все');
-  });
-
-  it('offers only the person’s styles, in the app’s order', () => {
-    expect(styleChips(['history', 'facts']).map((chip) => chip.style)).toEqual([
-      null,
-      'facts',
-      'history',
-    ]);
   });
 
   it('reads the preset from the route parameter', () => {
@@ -126,31 +126,33 @@ describe('topic filter', () => {
   });
 });
 
-describe('keepOwnStyle', () => {
-  const filtered = { style: 'history', ready: 'ready', heard: 'new' } as const;
+describe('keepOwnStyles', () => {
+  const filtered = { styles: ['facts', 'history'], ready: 'ready', heard: 'new' } as const;
 
-  it('keeps the same object while the styles are not loaded', () => {
-    expect(keepOwnStyle(filtered, undefined)).toBe(filtered);
+  it('keeps the same object when nothing changes', () => {
+    expect(keepOwnStyles(filtered, undefined)).toBe(filtered);
+    expect(keepOwnStyles(filtered, ['facts', 'history'])).toBe(filtered);
+    expect(keepOwnStyles(DEFAULT_FILTER, ['facts'])).toBe(DEFAULT_FILTER);
   });
 
-  it('keeps the same object while no style is chosen', () => {
-    expect(keepOwnStyle(DEFAULT_FILTER, ['facts'])).toBe(DEFAULT_FILTER);
+  it('drops a removed style and keeps the other styles and filters', () => {
+    expect(keepOwnStyles(filtered, ['history', 'fairy_tale'])).toEqual({
+      styles: ['history'],
+      ready: 'ready',
+      heard: 'new',
+    });
   });
 
-  it('keeps the same object while the chosen style is still the person\'s', () => {
-    expect(keepOwnStyle(filtered, ['facts', 'history'])).toBe(filtered);
-  });
-
-  it('goes back to «Все» when the chosen style is removed, keeping the other filters', () => {
-    expect(keepOwnStyle(filtered, ['facts'])).toEqual({
-      style: null,
+  it('chooses no style when one own style is left', () => {
+    expect(keepOwnStyles(filtered, ['history'])).toEqual({
+      styles: [],
       ready: 'ready',
       heard: 'new',
     });
   });
 
   it('settles after one change', () => {
-    const next = keepOwnStyle(filtered, ['facts']);
-    expect(keepOwnStyle(next, ['facts'])).toBe(next);
+    const next = keepOwnStyles(filtered, ['history']);
+    expect(keepOwnStyles(next, ['history'])).toBe(next);
   });
 });

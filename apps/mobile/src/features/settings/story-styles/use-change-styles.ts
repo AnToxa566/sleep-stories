@@ -25,7 +25,7 @@ type ChangeStylesCallbacks = {
 // PUT /me/styles: replaces the story styles and answers with the new /me. It creates no job
 // and asks for no new topics. Never retried by itself: the person presses the button again.
 // What it does to the cache is in preference-change-cache.ts. The new /me also feeds the value
-// on «Настройки» and the style chips of «Темы», «Замена» and the sheet «Подобрать темы».
+// on «Настройки», the style filter of «Темы» and «Замена» and the sheet «Подобрать темы».
 // Which topics are listed depends on the styles, so a save makes the topic lists stale. The
 // queue and the suggestion status are not read from the styles, so they are left alone.
 //

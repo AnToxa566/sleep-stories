@@ -1,19 +1,19 @@
-import type {
-  Interest,
-  Preferences,
-  StoryStyle,
-  SuggestTopicsRequest,
-  SuggestionStatusResponse,
+import {
+  StoryStyleSchema,
+  type Interest,
+  type Preferences,
+  type StoryStyle,
+  type SuggestTopicsRequest,
+  type SuggestionStatusResponse,
 } from '@sleep-stories/contracts';
 import { strings, styleCopy } from '../../../strings';
 import { displayCustomTitle } from '../../../ui/interests/display-title';
-import { STYLE_ORDER } from '../filter/topic-filter';
 
 // The sheet «Подобрать новые темы» on «Темы» (design frames 2e·2 to 2e·7) and the state of its
 // three entry points. Pure; no React Native. The sheet offers only the person's own settings
-// (their interests and styles). Every interest is ticked; of the styles only the one of the
-// style filter, or every style under «Все», whichever entry opened the sheet (owner,
-// 2026-11-23).
+// (their interests and styles). Every interest is ticked; of the styles those of the style
+// filter, or every style while none is chosen there, whichever entry opened the sheet (owner,
+// 2026-11-23; several styles 2026-12-16).
 
 export type SheetChip = {
   // Unique within the sheet: `i:` + slug, `c:` + typed text, `s:` + style.
@@ -58,17 +58,20 @@ export function sheetOptions(
       label: displayCustomTitle(text),
     })),
   ];
-  const styles = STYLE_ORDER.filter((style) => preferences.styles.includes(style)).map(
-    (style) => ({ key: styleKey(style), label: styleCopy[style].label }),
-  );
+  const styles = StoryStyleSchema.options
+    .filter((style) => preferences.styles.includes(style))
+    .map((style) => ({ key: styleKey(style), label: styleCopy[style].label }));
   return { interests, styles };
 }
 
-// Every interest; the filter's style only (when the person has it), or every style under «Все».
-export function initialSelection(options: SheetOptions, filterStyle: StoryStyle | null): SheetSelection {
+// Every interest; the filter's styles (those the person has), or every style when none is left.
+export function initialSelection(
+  options: SheetOptions,
+  filterStyles: readonly StoryStyle[],
+): SheetSelection {
   const all = options.styles.map((chip) => chip.key);
-  const fromFilter = filterStyle === null ? null : styleKey(filterStyle);
-  const styles = fromFilter !== null && all.includes(fromFilter) ? [fromFilter] : all;
+  const fromFilter = filterStyles.map(styleKey).filter((key) => all.includes(key));
+  const styles = fromFilter.length > 0 ? fromFilter : all;
   return {
     interests: new Set(options.interests.map((chip) => chip.key)),
     styles: new Set(styles),
@@ -94,7 +97,7 @@ export function toRequest(selection: SheetSelection): SuggestTopicsRequest {
     if (key.startsWith('i:')) interestSlugs.push(key.slice(2));
     else if (key.startsWith('c:')) customInterests.push(key.slice(2));
   }
-  const styles = STYLE_ORDER.filter((style) => selection.styles.has(styleKey(style)));
+  const styles = StoryStyleSchema.options.filter((style) => selection.styles.has(styleKey(style)));
   return { styles, interestSlugs, customInterests };
 }
 

@@ -34,6 +34,9 @@ describe('topics cache keys', () => {
     const key = topicsQueryKey('a', { ...DEFAULT_FILTER, ready: 'ready' });
     expect(key.slice(0, 2)).toEqual(topicsUserKey('a'));
     expect(key).not.toEqual(topicsQueryKey('a', DEFAULT_FILTER));
+    expect(topicsQueryKey('a', { ...DEFAULT_FILTER, styles: ['facts'] })).not.toEqual(
+      topicsQueryKey('a', { ...DEFAULT_FILTER, styles: ['facts', 'history'] }),
+    );
     expect(topicsQueryKey('a', { ...DEFAULT_FILTER, heard: 'new' })).not.toEqual(
       topicsQueryKey('a', { ...DEFAULT_FILTER, heard: 'heard' }),
     );
@@ -129,7 +132,7 @@ describe('optimistic add and its rollback', () => {
 
   it('leaves a list without data out of the snapshot and does not cancel its first load', async () => {
     const queryClient = client();
-    const loading = topicsQueryKey('a', { ...DEFAULT_FILTER, style: 'history' });
+    const loading = topicsQueryKey('a', { ...DEFAULT_FILTER, styles: ['history'] });
     let cancelled = false;
     void queryClient
       .fetchQuery({

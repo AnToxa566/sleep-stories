@@ -1,19 +1,24 @@
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useMe } from '../../../api/me/use-me';
 import { strings } from '../../../strings';
-import { colors, spacing } from '../../../theme/tokens';
+import { spacing } from '../../../theme/tokens';
 import { Chip } from '../../../ui/inputs/Chip';
 import { FilterSheet } from './FilterSheet';
+import { StyleFilterSheet } from './style-filter/StyleFilterSheet';
+import {
+  offeredStyles,
+  showsStyleFilter,
+  styleChipLabel,
+  toggleStyle,
+} from './style-filter/style-filter';
 import {
   HEARD_OPTIONS,
   READY_OPTIONS,
   heardChipLabel,
   readyChipLabel,
-  styleChips,
   withHeard,
   withReady,
-  withStyle,
   type TopicFilter,
 } from './topic-filter';
 
@@ -22,18 +27,18 @@ type Props = {
   onChange: (filter: TopicFilter) => void;
 };
 
-type OpenSheet = 'ready' | 'heard' | null;
+type OpenSheet = 'style' | 'ready' | 'heard' | null;
 
-// The chips under the heading of «Темы» and «Замена» (design frames s-topics, s-replace): one
-// style or «Все», a thin divider, and the two filters «Готовность» and «Прослушивание». A
-// filter chip opens a sheet with one choice; while a choice is on, the chip is highlighted and
-// shows it. The row scrolls sideways on a narrow phone. The filter state lives in the screen;
-// only the open sheet lives here.
+// The chips under the heading of «Темы» and «Замена» (design frames s-topics, s-replace):
+// «Стиль», «Готовность» and «Прослушивание». A chip opens a sheet: «Стиль» takes any number of
+// styles, the other two one choice; while something is chosen the chip is highlighted and shows
+// it. «Стиль» is not there for a person with one style. The row scrolls sideways on a narrow
+// phone. The filter state lives in the screen; only the open sheet lives here.
 export function TopicFilterBar({ filter, onChange }: Props) {
   const [open, setOpen] = useState<OpenSheet>(null);
   // Only the person's own styles (GET /me, already cached by the gate).
   const personStyles = useMe().data?.preferences?.styles;
-  const chips = useMemo(() => styleChips(personStyles), [personStyles]);
+  const withStyleChip = showsStyleFilter(personStyles);
   const close = () => setOpen(null);
   return (
     <>
@@ -44,15 +49,14 @@ export function TopicFilterBar({ filter, onChange }: Props) {
         contentContainerStyle={styles.content}
         style={styles.scroll}
       >
-        {chips.map((chip) => (
+        {withStyleChip ? (
           <Chip
-            key={chip.style ?? 'all'}
-            label={chip.label}
-            selected={filter.style === chip.style}
-            onPress={() => onChange(withStyle(filter, chip.style))}
+            opensSheet
+            label={styleChipLabel(filter.styles)}
+            selected={filter.styles.length > 0}
+            onPress={() => setOpen('style')}
           />
-        ))}
-        <View style={styles.divider} />
+        ) : null}
         <Chip
           opensSheet
           label={readyChipLabel(filter.ready)}
@@ -66,6 +70,17 @@ export function TopicFilterBar({ filter, onChange }: Props) {
           onPress={() => setOpen('heard')}
         />
       </ScrollView>
+      {withStyleChip ? (
+        <StyleFilterSheet
+          visible={open === 'style'}
+          onClose={close}
+          offered={offeredStyles(personStyles)}
+          selected={filter.styles}
+          onToggle={(style) =>
+            onChange({ ...filter, styles: toggleStyle(filter.styles, style) })
+          }
+        />
+      ) : null}
       <FilterSheet
         visible={open === 'ready'}
         onClose={close}
@@ -94,11 +109,5 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.xs,
-  },
-  divider: {
-    width: 1,
-    height: 20,
-    marginHorizontal: spacing.xs,
-    backgroundColor: colors.hairline,
   },
 });

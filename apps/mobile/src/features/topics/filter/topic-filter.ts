@@ -1,61 +1,38 @@
 import type { StoryStyle, TopicsQuery } from '@sleep-stories/contracts';
-import { strings, styleCopy } from '../../../strings';
+import { strings } from '../../../strings';
+import { ownStyles } from './style-filter/style-filter';
 
-// The filter of «Темы» and «Замена»: one style or all, a readiness choice and a heard choice.
-// Pure; no React Native. The server does the filtering (GET /topics?style=&ready=&heard=), so
-// the filter is also the key of the cached list. Nothing is hidden by default: «Все» sends nothing.
+// The filter of «Темы» and «Замена»: any number of styles, a readiness choice and a heard
+// choice. Pure; no React Native. The server does the filtering
+// (GET /topics?style=&ready=&heard=), so the filter is also the key of the cached list. Nothing
+// is hidden by default: no chosen style and «Все» send nothing.
 
 export type ReadyFilter = 'all' | 'ready' | 'not';
 export type HeardFilter = 'all' | 'new' | 'heard';
 
 export type TopicFilter = {
-  // null is «Все».
-  readonly style: StoryStyle | null;
+  // Empty means every style; the order is the one of StoryStyleSchema.options (style-filter.ts).
+  readonly styles: readonly StoryStyle[];
   readonly ready: ReadyFilter;
   readonly heard: HeardFilter;
 };
 
 export const DEFAULT_FILTER: TopicFilter = {
-  style: null,
+  styles: [],
   ready: 'all',
   heard: 'all',
 };
 
-export type StyleChip = {
-  readonly style: StoryStyle | null;
-  readonly label: string;
-};
-
-// The order of the styles everywhere in the app (the order of the design's chips).
-export const STYLE_ORDER: readonly StoryStyle[] = ['facts', 'fairy_tale', 'history'];
-
-// «Все», then only the person's own styles (owner, 2026-11-22): the server lists topics of the
-// person's styles only, so a chip for another style would always show an empty list. Until
-// the person's settings have loaded (`undefined`) every style is offered.
-export function styleChips(styles: readonly StoryStyle[] | undefined): readonly StyleChip[] {
-  return [
-    { style: null, label: strings.topics.chips.all },
-    ...STYLE_ORDER.filter((style) => styles === undefined || styles.includes(style)).map(
-      (style) => ({ style, label: styleCopy[style].label }),
-    ),
-  ];
-}
-
-export function withStyle(filter: TopicFilter, style: StoryStyle | null): TopicFilter {
-  return { ...filter, style };
-}
-
 // The person can remove a style in «Настройки» while «Темы», a tab that stays mounted, still
-// filters by it: its chip is gone, so no chip would be selected over an empty list. Then the
-// style goes back to «Все» and the other two filters stay. While the styles are not loaded
-// (`undefined`) nothing changes. An unchanged filter is the same object, so a state setter that
-// gets it does nothing.
-export function keepOwnStyle(
+// filters by it: it is no longer offered, so it could not be unticked. It drops out of the
+// selection and the other two filters stay (the rule is `ownStyles`). An unchanged filter is the
+// same object, so a state setter that gets it does nothing.
+export function keepOwnStyles(
   filter: TopicFilter,
-  styles: readonly StoryStyle[] | undefined,
+  personStyles: readonly StoryStyle[] | undefined,
 ): TopicFilter {
-  if (styles === undefined || filter.style === null || styles.includes(filter.style)) return filter;
-  return withStyle(filter, null);
+  const styles = ownStyles(filter.styles, personStyles);
+  return styles === filter.styles ? filter : { ...filter, styles };
 }
 
 export function withReady(filter: TopicFilter, ready: ReadyFilter): TopicFilter {
@@ -103,7 +80,7 @@ export function heardChipLabel(heard: HeardFilter): string {
 // reads text); «Все» sends nothing, so the default filter sends no query at all.
 export function topicsQuery(filter: TopicFilter): TopicsQuery {
   return {
-    ...(filter.style !== null ? { style: filter.style } : {}),
+    ...(filter.styles.length > 0 ? { style: [...filter.styles] } : {}),
     ...(filter.ready !== 'all'
       ? {
           ready: filter.ready === 'ready' ? ('true' as const) : ('false' as const),
@@ -117,12 +94,12 @@ export function topicsQuery(filter: TopicFilter): TopicsQuery {
   };
 }
 
-// '/topics' or '/topics?style=facts&ready=true&heard=false'. The values are enum members, so nothing needs
-// escaping; URLSearchParams is avoided on purpose (incomplete in React Native).
+// '/topics' or '/topics?style=facts&style=history&ready=true&heard=false': one `style=` for each
+// chosen style. The values are enum members, so nothing needs escaping; URLSearchParams is avoided on purpose (incomplete in React Native).
 export function topicsPath(filter: TopicFilter): string {
   const query = topicsQuery(filter);
   const parts: string[] = [];
-  if (query.style !== undefined) parts.push(`style=${query.style}`);
+  for (const style of [query.style ?? []].flat()) parts.push(`style=${style}`);
   if (query.ready !== undefined) parts.push(`ready=${query.ready}`);
   if (query.heard !== undefined) parts.push(`heard=${query.heard}`);
   return parts.length > 0 ? `/topics?${parts.join('&')}` : '/topics';

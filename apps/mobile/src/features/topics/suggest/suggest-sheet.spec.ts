@@ -43,24 +43,31 @@ describe('sheetOptions', () => {
 });
 
 describe('initialSelection', () => {
-  it('ticks everything under «Все»', () => {
-    const selection = initialSelection(options, null);
+  it('ticks everything while the filter has no style', () => {
+    const selection = initialSelection(options, []);
     expect([...selection.interests]).toEqual(['i:history', 'i:space', 'c:морские звёзды']);
     expect([...selection.styles]).toEqual(['s:facts', 's:history']);
   });
 
-  it('ticks only the filter’s style while a style chip is on', () => {
-    expect([...initialSelection(options, 'history').styles]).toEqual(['s:history']);
+  it('ticks only the filter’s styles', () => {
+    expect([...initialSelection(options, ['history']).styles]).toEqual(['s:history']);
+    expect([...initialSelection(options, ['facts', 'history']).styles]).toEqual([
+      's:facts',
+      's:history',
+    ]);
   });
 
-  it('falls back to every style when the filter’s style is not the person’s', () => {
-    expect([...initialSelection(options, 'fairy_tale').styles]).toEqual(['s:facts', 's:history']);
+  it('leaves out a filter style that is not the person’s', () => {
+    expect([...initialSelection(options, ['fairy_tale', 'history']).styles]).toEqual([
+      's:history',
+    ]);
+    expect([...initialSelection(options, ['fairy_tale']).styles]).toEqual(['s:facts', 's:history']);
   });
 });
 
 describe('toggle, hasChoice and toRequest', () => {
   it('needs at least one interest and one style', () => {
-    const all = initialSelection(options, null);
+    const all = initialSelection(options, []);
     expect(hasChoice(all)).toBe(true);
     expect(hasChoice({ ...all, styles: new Set() })).toBe(false);
     expect(hasChoice({ ...all, interests: new Set() })).toBe(false);
@@ -88,7 +95,7 @@ describe('toggle, hasChoice and toRequest', () => {
 });
 
 describe('sheetCaption', () => {
-  const all = initialSelection(options, null);
+  const all = initialSelection(options, []);
   const none = { ...all, styles: new Set<string>() };
   const time = () => '02:14';
 

@@ -12,7 +12,7 @@ import type { TopicFilter } from '../filter/topic-filter';
 
 // Every filter has its own cached list; `topicsUserKey` is the prefix of all of them.
 export const topicsQueryKey = (userId: string | null, filter: TopicFilter) =>
-  [...topicsUserKey(userId), filter.style, filter.ready, filter.heard] as const;
+  [...topicsUserKey(userId), filter.styles, filter.ready, filter.heard] as const;
 
 // The list with `inQueue` set for the given topics. Used for the optimistic add. Other
 // topics, and the order, are untouched.

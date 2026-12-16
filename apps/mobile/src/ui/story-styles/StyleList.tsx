@@ -8,21 +8,33 @@ import { Text } from '../typography/typography';
 type Props = {
   selected: readonly StoryStyle[];
   onToggle: (style: StoryStyle) => void;
+  // The styles to show, in the app's order; every style unless the caller narrows them.
+  offered?: readonly StoryStyle[];
+  withDescriptions?: boolean;
 };
 
-// The story styles as rows with a checkbox, any number of them: onboarding and «Настройки →
-// Стили». It draws the rows only, without a container: the space and the line above them are
+// The story styles as rows with a checkbox, any number of them: onboarding, «Настройки →
+// Стили» and the style filter of «Темы» and «Замена». It draws the rows only, without a container: the space and the line above them are
 // the caller's. Which set is allowed is the caller's rule too.
-export function StyleList({ selected, onToggle }: Props) {
+export function StyleList({
+  selected,
+  onToggle,
+  offered = StoryStyleSchema.options,
+  withDescriptions = true,
+}: Props) {
   return (
     <>
-      {StoryStyleSchema.options.map((style) => {
+      {offered.map((style) => {
         const checked = selected.includes(style);
         return (
           <Pressable
             key={style}
             accessibilityRole="checkbox"
-            accessibilityLabel={`${styleCopy[style].label}, ${styleCopy[style].description}`}
+            accessibilityLabel={
+              withDescriptions
+                ? `${styleCopy[style].label}, ${styleCopy[style].description}`
+                : styleCopy[style].label
+            }
             accessibilityState={{ checked }}
             onPress={() => onToggle(style)}
             style={styles.styleRow}
@@ -31,7 +43,9 @@ export function StyleList({ selected, onToggle }: Props) {
               <Text style={styles.styleLabel}>
                 {styleCopy[style].label}
               </Text>
-              <Text style={styles.styleDescription}>{styleCopy[style].description}</Text>
+              {withDescriptions ? (
+                <Text style={styles.styleDescription}>{styleCopy[style].description}</Text>
+              ) : null}
             </View>
             <View style={[styles.box, checked && styles.boxOn]}>
               {checked ? <Icon name="check" size={14} color={colors.accent} /> : null}

@@ -313,14 +313,17 @@ export const strings = {
   // field of the designs is not built yet, so it has no copy here.
   topics: {
     title: 'Темы',
-    chips: {
-      all: 'Все',
-    },
-    // The two filter chips under the heading (design frames s-topics, s-topics-filter, s-replace).
-    // Each opens a sheet with one choice of three. `chip` is the label while the filter is off,
-    // `short` the label of the chip while a choice is on (the chip is then highlighted), and
-    // choosing «Все» resets it.
+    // The three filter chips under the heading (design frames s-topics, s-topics-filter,
+    // s-replace). Each opens a sheet. `chip` is the label while the filter is off; a chip with a
+    // choice on is highlighted. «Стиль» takes several styles and names one (styleCopy) or counts
+    // them (`many`). The other two take one choice of three, show it as `short`, and choosing
+    // «Все» resets them.
     filters: {
+      style: {
+        chip: 'Стиль',
+        title: 'Стиль',
+        many: (count: number) => `Стиль · ${count}`,
+      },
       ready: {
         chip: 'Готовность',
         title: 'Готовность',
@@ -358,6 +361,7 @@ export const strings = {
       footerButton: 'Подобрать новые темы',
       footerPending: 'Подбираем темы…',
       emptyBodyStyle: 'Подберём новые темы в этом стиле по вашим интересам',
+      emptyBodyStyles: 'Подберём новые темы в выбранных стилях по вашим интересам',
       emptyButton: 'Подобрать темы',
       sheetTitle: 'Подобрать новые темы',
       sheetBody: 'Подберём темы по выбранным интересам и стилям',

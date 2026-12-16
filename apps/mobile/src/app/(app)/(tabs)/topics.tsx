@@ -28,7 +28,7 @@ import { TopicQueueRow } from '../../../features/topics/topic-list/TopicRow';
 import {
   READY_PARAM,
   filterFromParams,
-  keepOwnStyle,
+  keepOwnStyles,
   readyParamRequested,
   withReady,
   type TopicFilter,
@@ -94,12 +94,12 @@ export default function Topics() {
   const [selection, setSelection] = useState<SheetSelection>(NOTHING);
 
   const preferences = useMe().data?.preferences ?? null;
-  // A style removed in «Настройки» stops filtering the list. The effect sets a filter only; the
+  // A style removed in «Настройки» drops out of the filter. The effect sets a filter only; the
   // list is then read for it, which creates no job and costs nothing (AGENTS.md architecture
   // rule 10). An unchanged filter is the same object, so it cannot loop.
   const personStyles = preferences?.styles;
   useEffect(() => {
-    setFilter((current) => keepOwnStyle(current, personStyles));
+    setFilter((current) => keepOwnStyles(current, personStyles));
   }, [personStyles]);
   const catalogue = useInterests().data?.interests;
   const options = useMemo(
@@ -165,13 +165,13 @@ export default function Topics() {
   const closeHint = useCallback(() => setHintOpen(false), []);
   const openQueue = useCallback(() => router.navigate('/home'), [router]);
 
-  // Whichever entry opens it, the sheet ticks every interest and the style of the filter: only
-  // that style while a style chip is on, every style under «Все» (owner, 2026-11-23).
+  // Whichever entry opens it, the sheet ticks every interest and the styles of the filter, or
+  // every style while the filter has none (owner, 2026-11-23).
   const openSheet = useCallback(() => {
     if (suggesting || options.styles.length === 0) return;
-    setSelection(initialSelection(options, filter.style));
+    setSelection(initialSelection(options, filter.styles));
     setSheetOpen(true);
-  }, [suggesting, options, filter.style]);
+  }, [suggesting, options, filter.styles]);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
   const toggleInterest = useCallback(
     (key: string) => setSelection((current) => ({ ...current, interests: toggle(current.interests, key) })),
@@ -267,7 +267,7 @@ export default function Topics() {
                 <SuggestEmpty
                   suggesting={suggesting}
                   onOpen={openSheet}
-                  styleFiltered={filter.style !== null}
+                  styleCount={filter.styles.length}
                 />
               </View>
             }
