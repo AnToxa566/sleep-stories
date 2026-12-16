@@ -10,6 +10,7 @@ import { HintSheet } from '../../../features/today/sheets/HintSheet';
 import { ItemMenuSheet } from '../../../features/today/sheets/ItemMenuSheet';
 import { captionInterests } from '../../../features/today/interest-caption/interest-caption';
 import { deriveMainButton } from '../../../features/today/main-button/main-button';
+import { usePullRefresh } from '../../../features/today/pull-refresh/use-pull-refresh';
 import { isNothingToCollect, rebuiltToast } from '../../../features/today/queue-data/queue-cache';
 import { titleOf } from '../../../features/today/queue-data/queue-edit';
 import {
@@ -60,6 +61,7 @@ export default function Home() {
   const queue = useQueue();
   const data = queue.data;
   const items = data?.items;
+  const pull = usePullRefresh();
 
   // The server decides when the empty queue is being collected (`collecting` in the answer).
   const collecting = (data?.collecting ?? false) && (items?.length ?? 0) === 0;
@@ -276,6 +278,8 @@ export default function Home() {
             onOpenHint={openHint}
             onRetry={startOne}
             onRemove={removeById}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
           />
         ) : (
           <View style={styles.plain}>
