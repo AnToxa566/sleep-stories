@@ -6,6 +6,7 @@ Sleep Stories is a mobile app that plays a queue of short, AI-generated Russian-
 
 - `ARCHITECTURE.md`: boundaries, data model, every decision with its reasoning, what is deferred or rejected, and the open problems. It records why, not only what. Use its reasoning instead of deriving your own.
 - `SECURITY.md`: threat model and the pre-launch checklist. Read it whenever a change touches keys, auth, data access, storage, internal endpoints, prompts or the microphone.
+- `BUGS.md`: the bug journal. Read its **Lessons** section before writing code.
 - `design/`: the screen designs, exported from Claude Design. Read the matching design before building or changing any screen; the table in ARCHITECTURE.md section 9 says which file holds which screen. The folder is git-ignored and exists only on the owner's machine: if it is missing, ask the owner, and never invent a design or copy files from it into the repository. The designs contain mistakes. There are no series of stories ("Продолжить серию" is a designer's error and never will be built; ARCHITECTURE.md section 10), and anything else a design shows that the architecture lacks is a question for the owner.
 
 If a plan conflicts with this file or with `ARCHITECTURE.md`, stop and flag it. Do not resolve it silently in either direction.
@@ -110,6 +111,27 @@ Boilerplate is everything visible on screen and cheap to fix: `apps/mobile/src/u
 12. `MAP.md` is the owner's text map: modules, invariants, key decisions and why. It points to ARCHITECTURE.md; it does not copy it. Invariants are named by their rule numbers here, not restated.
 13. Update `MAP.md` only when a new module or boundary appears, an invariant is added, or an architectural decision is made or changed. Not after every feature and not for details visible in the code. Every report on a slice says "MAP.md: update needed, yes or no, and why".
 14. Keep `MAP.md` at or below 180 lines. Delete what is out of date instead of piling it up. Detail lives in ARCHITECTURE.md sections that `MAP.md` links to. If the map grows too fast or passes 180 lines, tell the owner and propose to compress or split it.
+
+## Tests and bugs (owner, 2026-12-16)
+
+These rules apply to all work, inside the development cycle or not.
+
+**What to test**
+1. A test is written for a behaviour: an acceptance criterion, a non-negotiable rule, a bug, or logic that can really go wrong (branches, state, limits, races). No tests for getters, constants, copy, styles, plain wiring or the framework itself. There is no target number of tests and no coverage target: tests written to fill a quota cost reading and maintenance and prove nothing.
+2. A test must be able to fail. A mock that the code under test never receives proves nothing. For a guard of a non-negotiable rule, break the code on purpose, see the test go red, then restore it.
+3. Each behaviour is proven at one level. What an integration test (`*.int-spec.ts`) proves is not repeated with mocks, unless the unit test shows something the integration test cannot.
+4. Check the result or the stored state, not which functions were called. The exception is when the call itself is the behaviour (a paid provider must not be called, a job must not be created).
+5. What only a device or a real external service can show gets no imitation test: it is `MANUAL CHECK REQUIRED`.
+
+**Fixing a bug**
+A bug is wrong behaviour in code that was already committed, however it was found. A typo or a styling slip needs none of the steps below.
+1. First write a test of the correct behaviour.
+2. Run it and see it fail, for the reason of the bug and not for a setup error.
+3. Fix the bug.
+4. Run the test again and see it pass. The report shows both result lines, the failing and the passing one.
+5. If no automated test can reproduce the bug (it shows only on a device or with a real service), say so, give the steps that reproduce it and mark the fix `MANUAL CHECK REQUIRED`.
+6. Search for the same mistake elsewhere. Report what you find; fix it only if the owner agrees.
+7. Add an entry to `BUGS.md`: the cause, why it got through, what not to do, the guarding test. It goes in the same commit as the fix.
 
 ## Commands
 

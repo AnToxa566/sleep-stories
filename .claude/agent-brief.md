@@ -69,6 +69,16 @@ When you change one of these lines, change AGENTS.md too.
 3. What only a device or a real external service can show is `MANUAL CHECK REQUIRED`, never `PASS` by reading the code. A criterion with an automatic part and a manual part is split in two.
 4. A feature with a `FAIL` or an unfinished manual check is not reported as accepted.
 
+## Tests and bugs (source: AGENTS.md, "Tests and bugs")
+
+Before planning, writing or reviewing code read the lessons of past bugs: `sed -n '/^## Lessons/,/^## Entries/p' BUGS.md`.
+
+1. Test behaviour (a criterion, a rule, a bug, logic that can go wrong), not getters, constants, copy, styles or wiring. No target number and no coverage target.
+2. A test must be able to fail; for a guard of a rule, break the code, see red, restore it.
+3. One behaviour, one level: do not repeat in mocks what an int-spec proves. Check results, not calls, unless the call is the behaviour.
+4. No imitation tests for what only a device or a real service shows: `MANUAL CHECK REQUIRED`.
+5. A bug (wrong behaviour in committed code): test of the correct behaviour first, see it fail for the right reason, fix, see it pass, search for the same mistake elsewhere (report, do not fix unasked), add a `BUGS.md` entry in the same commit.
+
 ## Working rules
 
 - Language: code, comments, commit messages and docs in English; user-facing copy in Russian. TypeScript strict.

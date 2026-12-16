@@ -14,6 +14,10 @@ The text may start with a mode word: `lite`, `standard` or `full`. If it does, u
 - `standard` (default when I do not choose): plan, execute, one final check pass, then ONE scoped review. For most features.
 - `full`: standard plus an architect sign-off. For a new module or table, a new dependency, a boundary change, or anything centred on auth, keys or data access. Use Opus for the planner and the reviewer here (pass `model: "opus"` to the Agent tool); in the other modes they run on Sonnet.
 
+## Bug fixes
+
+When the task fixes a bug, the order in AGENTS.md, "Tests and bugs", binds every step: failing test first, then the fix, then the `BUGS.md` entry. Tell the reviewer that it is a bug fix and give it the failing and the passing result lines.
+
 ## Steps
 
 1. **Plan.** Run the `planner` subagent with the task and the mode if one was given. It returns the acceptance criteria (`.claude/agent-brief.md`, "Acceptance criteria") and a plan cut into slices (AGENTS.md, "Slices and reviewability"): per slice a table of files, one line each with what and why and `core` or `boilerplate`, then the risk tiers, the checks, the flags, whether `MAP.md` needs an update, and a mode recommendation with a rough token cost. If a slice is over the ceiling, the planner has already cut it or asked why it cannot be cut. Show it to me, criteria first, and stop. Nothing is touched before I approve. My approval covers the criteria; pass the approved list to every later agent.

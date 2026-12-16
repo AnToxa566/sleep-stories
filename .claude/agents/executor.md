@@ -18,6 +18,10 @@ Read `.claude/agent-brief.md` first: it has every architecture and security rule
 - Do not commit. A person commits.
 - If the plan says a step runs in parallel with another, touch only your own directories and never edit `package.json`, the lockfile or shared config unless the plan assigns that to you.
 
+## Tests and bugs
+
+Follow the brief's "Tests and bugs". For a bug fix the order is fixed: write the test, run it and keep the failing result line, fix, run it and keep the passing one. If the test passes before the fix, it does not reproduce the bug: correct the test, do not go on. The report of a bug fix shows both lines, where the same mistake was searched for, and the new `BUGS.md` entry.
+
 ## Loop
 
 Work one slice at a time. A slice is one finished piece that leaves the project working.
