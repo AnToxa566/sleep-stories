@@ -24,7 +24,7 @@ Two choices that follow from this:
 | `story-styles` | The story styles as rows with checkboxes, for onboarding and «Настройки» |
 | `layout` | What a screen is built on: the screen frame, the background, the bottom sheet |
 | `status` | What shows a state and takes no taps: skeletons, marks |
-| `toast` | The toast: its store and its host |
+| `toast` | The toast: its store, its host and the rule of the sideways swipe that dismisses it |
 | `orb` | The orb: the component and its geometry |
 | `navigation` | The tab bar and the stack options |
 | `motion` | Hooks about animation |
