@@ -393,6 +393,12 @@ export const strings = {
       // PASS 2: «✓ Прослушана» in the data line of a topic row (a check icon, then this text).
       heard: 'Прослушана',
     },
+    // The menu of one topic, opened by a tap on its row (design frame 2b·4). «Отметить как не
+    // прослушанную» takes its words from `today.menu`, so the two menus cannot drift apart.
+    menu: {
+      addToQueue: 'Добавить в очередь',
+      removeFromQueue: 'Убрать из очереди',
+    },
     // The plate above the bottom bar: «В очереди: 3» and the link to «Сегодня».
     plate: {
       inQueue: (count: number) => `В очереди: ${count}`,

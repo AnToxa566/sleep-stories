@@ -3,7 +3,7 @@ import { Text } from '../../../ui/typography/typography';
 import { strings } from '../../../strings';
 import { colors, typeSizes } from '../../../theme/tokens';
 import { BottomSheet } from '../../../ui/layout/BottomSheet';
-import { Entry } from './ItemMenuSheet';
+import { MenuEntryRow } from '../../../ui/menu/MenuEntryRow';
 
 type Props = {
   visible: boolean;
@@ -24,13 +24,13 @@ export function QueueMenuSheet({ visible, onClose, onAdd, onRebuild }: Props) {
         <Text accessibilityRole="header" style={styles.title}>
           {copy.title}
         </Text>
-        <Entry
+        <MenuEntryRow
           icon="plus"
           entry={{ label: copy.add, detail: null, enabled: true }}
           onPress={onAdd}
           chevron
         />
-        <Entry
+        <MenuEntryRow
           icon="refresh"
           entry={{ label: copy.rebuild, detail: copy.rebuildHint, enabled: true }}
           onPress={onRebuild}

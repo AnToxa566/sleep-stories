@@ -59,19 +59,24 @@ function TopicRowBody({ view, onOpenHint }: BodyProps) {
 type QueueRowProps = BodyProps & {
   // «+» when false, «✓» when true. A press adds or removes; the screen decides which.
   onToggle: (view: TopicRowView) => void;
+  // A tap on the row outside its buttons: the screen opens the topic menu.
+  onOpenMenu: (view: TopicRowView) => void;
 };
 
-// A row of «Темы»: the body and a round «+» / «✓» button on the right. The button is the only
-// press target that changes the queue.
+// A row of «Темы»: the body, which opens the topic menu, and a round «+» / «✓» button on the
+// right. In the row itself the button is the only press target that changes the queue.
 export const TopicQueueRow = memo(function TopicQueueRow({
   view,
   onOpenHint,
   onToggle,
+  onOpenMenu,
 }: QueueRowProps) {
   const added = view.inQueue;
   return (
     <View style={styles.row}>
-      <TopicRowBody view={view} onOpenHint={onOpenHint} />
+      <Pressable accessibilityRole="button" onPress={() => onOpenMenu(view)} style={styles.body}>
+        <TopicRowBody view={view} onOpenHint={onOpenHint} />
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -126,6 +131,14 @@ const styles = StyleSheet.create({
     gap: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.hairline,
+  },
+  // A row, not a column: in a column the `flex: 1` of `texts` would collapse its height.
+  body: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    alignItems: 'center',
   },
   texts: { flex: 1, minWidth: 0, gap: 5 },
   title: { color: colors.text, fontSize: 17, lineHeight: 22, fontWeight: '500' },

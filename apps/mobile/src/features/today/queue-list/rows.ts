@@ -1,6 +1,7 @@
 import type { QueueItem, QueueItemState, QueueResponse } from '@sleep-stories/contracts';
 import { strings, styleCopy } from '../../../strings';
 import { formatDuration, formatPosition } from '../../../format/plural';
+import type { MenuEntry } from '../../../ui/menu/MenuEntryRow';
 
 type Generations = QueueResponse['generations'];
 
@@ -79,12 +80,6 @@ export function deriveRow(item: QueueItem): RowView {
         statusText: copy.failed,
       };
   }
-}
-
-export interface MenuEntry {
-  readonly label: string;
-  readonly detail: string | null;
-  readonly enabled: boolean;
 }
 
 export interface MenuView {

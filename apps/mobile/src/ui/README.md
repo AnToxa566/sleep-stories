@@ -19,6 +19,7 @@ Two choices that follow from this:
 | `icons` | The icon set |
 | `buttons` | What a person taps to do something or to go somewhere: buttons and links |
 | `inputs` | What a person types into or chooses with: fields, chips, selectable rows |
+| `menu` | The action row of a menu sheet (icon, label, detail) and the shape of its entry, for the item and ⋯ menus of «Сегодня» and the topic menu of «Темы» |
 | `voice` | The voice list with its loading and error states, and the playback of the voice samples |
 | `interests` | The interest picker (catalogue and typed chips, the field for an own topic, loading and error states) and the pure rules of its entries |
 | `story-styles` | The story styles as rows with checkboxes, for onboarding, «Настройки» and the «Стиль» filter sheet of «Темы» and «Замена» (without descriptions, the person's styles only) |

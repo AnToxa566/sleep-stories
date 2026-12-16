@@ -6,7 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useInterests } from '../../../api/catalogue/use-interests';
 import { useMe } from '../../../api/me/use-me';
 import { HintSheet } from '../../../features/today/sheets/HintSheet';
-import { useAddToQueue, useQueue, useRemoveQueueItem } from '../../../features/today/queue-data/queue-queries';
+import {
+  useAddToQueue,
+  useMarkUnheard,
+  useQueue,
+  useRemoveQueueItem,
+} from '../../../features/today/queue-data/queue-queries';
 import { deriveHintText } from '../../../features/today/queue-list/rows';
 import { QUEUE_PLATE_HEIGHT, QueuePlate } from '../../../features/topics/topic-list/QueuePlate';
 import { SuggestEmpty, SuggestFooter } from '../../../features/topics/suggest/SuggestEntry';
@@ -25,6 +30,8 @@ import {
 } from '../../../features/topics/suggest/suggest-sheet';
 import { TopicFilterBar } from '../../../features/topics/filter/TopicFilterBar';
 import { TopicQueueRow } from '../../../features/topics/topic-list/TopicRow';
+import { TopicMenuSheet } from '../../../features/topics/topic-menu/TopicMenuSheet';
+import { deriveTopicMenu } from '../../../features/topics/topic-menu/topic-menu';
 import {
   READY_PARAM,
   filterFromParams,
@@ -54,8 +61,9 @@ import { ToastHost } from '../../../ui/toast/ToastHost';
 // position) while «Сегодня» is open; the list is read again each time the tab gains focus.
 //
 // A tap on «+» adds the topic to the end of the queue, a tap on «✓» takes it out again (with
-// the toast «Убрали …»). Neither creates a story: no generation is spent here (AGENTS.md
-// architecture rule 10). Only the round button acts; a tap on the row itself opens nothing.
+// the toast «Убрали …»). A tap on the row itself opens the topic menu (design frame 2b·4): the
+// same add or remove, and «Отметить как не прослушанную» for a heard topic. None of this creates
+// a story: no generation is spent here (AGENTS.md architecture rule 10).
 // The field «Расскажи про…» of the design is not built yet.
 //
 // «Подобрать новые темы» (design frames 2e to 2e·7): «Ещё темы» in the heading, the block at
@@ -91,6 +99,10 @@ export default function Topics() {
   }, [readyParam, router]);
   const [hintOpen, setHintOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // The topic menu. `menuRow` is the row as it was when tapped and stays after closing, so the
+  // label and the action always agree and the sheet does not change while it slides out.
+  const [menuRow, setMenuRow] = useState<TopicRowView | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [selection, setSelection] = useState<SheetSelection>(NOTHING);
 
   const preferences = useMe().data?.preferences ?? null;
@@ -139,6 +151,7 @@ export default function Topics() {
     onRemoved: (title) =>
       showToast({ label: strings.today.toasts.removed, title, kind: 'remove' }),
   });
+  const markUnheard = useMarkUnheard({ onError: showErrorToast });
   const addMutate = add.mutate;
   const removeMutate = remove.mutate;
 
@@ -161,6 +174,19 @@ export default function Topics() {
     },
     [itemByTopic, addMutate, removeMutate],
   );
+  const openMenu = useCallback((view: TopicRowView) => {
+    setMenuRow(view);
+    setMenuOpen(true);
+  }, []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const onMenuToggle = () => {
+    setMenuOpen(false);
+    if (menuRow !== null) onToggle(menuRow);
+  };
+  const onMenuMarkUnheard = () => {
+    setMenuOpen(false);
+    if (menuRow !== null) markUnheard.mutate(menuRow.id);
+  };
   const openHint = useCallback(() => setHintOpen(true), []);
   const closeHint = useCallback(() => setHintOpen(false), []);
   const openQueue = useCallback(() => router.navigate('/home'), [router]);
@@ -280,7 +306,12 @@ export default function Topics() {
             }
             renderItem={({ item }) => (
               <View style={styles.rowWrap}>
-                <TopicQueueRow view={item} onOpenHint={openHint} onToggle={onToggle} />
+                <TopicQueueRow
+                  view={item}
+                  onOpenHint={openHint}
+                  onToggle={onToggle}
+                  onOpenMenu={openMenu}
+                />
               </View>
             )}
             contentContainerStyle={{ paddingBottom: listBottom }}
@@ -289,6 +320,13 @@ export default function Topics() {
         )}
       </SafeAreaView>
       <QueuePlate count={queueCount} onOpenQueue={openQueue} />
+      <TopicMenuSheet
+        visible={menuOpen}
+        onClose={closeMenu}
+        menu={menuRow === null ? null : deriveTopicMenu(menuRow)}
+        onToggle={onMenuToggle}
+        onMarkUnheard={onMenuMarkUnheard}
+      />
       <HintSheet
         visible={hintOpen}
         onClose={closeHint}
