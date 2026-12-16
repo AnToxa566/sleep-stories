@@ -46,7 +46,8 @@ export class TopicsService {
       userId,
       voiceId,
       limit: TOPICS_LIST_MAX,
-      style: query.style,
+      // The query holds one style or a list of them; no `style` means no narrowing.
+      styles: query.style === undefined ? undefined : [query.style].flat(),
       includeQueued: true,
       includeFailed: true,
       includeOwn: true,

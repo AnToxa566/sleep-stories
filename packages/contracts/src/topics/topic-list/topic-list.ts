@@ -1,13 +1,16 @@
 import { z } from 'zod';
-import { StoryStyleSchema } from '../../common/story-style/story-style';
+import { StylesSchema, StoryStyleSchema } from '../../common/story-style/story-style';
 
 // GET /api/topics?style=&ready=&heard= : the list «Темы». Query values arrive as strings, so
 // `ready` and `heard` are the text 'true' or 'false' and the server turns them into flags.
+// `style` is repeatable: one key arrives as a string, repeated keys (`style=facts&style=history`)
+// as a list; unset means every style. The single string stays valid for good: installed apps
+// send it.
 // `ready` 'true' keeps only topics that can be played at once, 'false' only the others, unset
 // all. `heard` works the same way for topics the person has heard (LISTEN_FINISHED_SHARE).
 // Unknown keys are refused (a typo in a filter must not silently return an unfiltered list).
 export const TopicsQuerySchema = z.strictObject({
-  style: StoryStyleSchema.optional(),
+  style: z.union([StoryStyleSchema, StylesSchema]).optional(),
   ready: z.enum(['true', 'false']).optional(),
   heard: z.enum(['true', 'false']).optional(),
 });

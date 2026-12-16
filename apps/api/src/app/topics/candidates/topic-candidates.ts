@@ -15,8 +15,9 @@ export interface CandidateQuery {
   //
   // Only these topics (the `topicIds` are parameters, never text in the SQL).
   topicIds?: readonly string[];
-  // Only topics of this style (on top of the person's own styles, which always apply).
-  style?: StoryStyle;
+  // Only topics of one of these styles (on top of the person's own styles, which always apply).
+  // Unset means no narrowing. Never empty: `ANY` of an empty list would match nothing.
+  styles?: readonly StoryStyle[];
   // Also topics that are in the person's queue now. Default false.
   includeQueued?: boolean;
   // Also topics whose `write_story` or `render_audio` finally failed. Default false.
@@ -59,7 +60,7 @@ const TopicStoryRowSchema = z.object({ topic_id: z.uuid(), story_id: z.uuid() })
 //    again automatically, to anyone (the topic is unusable, not the person's fault), unless
 //    `includeFailed`. A pool-wide existence check on the job's dedupe key; it returns no
 //    text. The key format must match dedupeKeyOf in generation-jobs.service.ts.
-// 6. The optional narrowing: `topicIds` and `style`.
+// 6. The optional narrowing: `topicIds` and `styles`.
 // The interest condition is NOT here: it differs between the pool and the person's own
 // topics (see poolInterestFilter and ownInterestFilter).
 // No SQL comments inside the fragment: they would run into the joined text.
@@ -82,8 +83,10 @@ function topicFilters(query: CandidateQuery): Prisma.Sql {
     query.topicIds === undefined
       ? Prisma.empty
       : Prisma.sql`AND t.id = ANY (${[...query.topicIds]}::uuid[])`;
-  const onlyStyle =
-    query.style === undefined ? Prisma.empty : Prisma.sql`AND t.style::text = ${query.style}`;
+  const onlyStyles =
+    query.styles === undefined
+      ? Prisma.empty
+      : Prisma.sql`AND t.style::text = ANY (${[...query.styles]}::text[])`;
   return Prisma.sql`
     EXISTS (
       SELECT 1 FROM user_preferences up
@@ -99,7 +102,7 @@ function topicFilters(query: CandidateQuery): Prisma.Sql {
     )
     ${noFailedWrite}
     ${onlyTopics}
-    ${onlyStyle}
+    ${onlyStyles}
   `;
 }
 

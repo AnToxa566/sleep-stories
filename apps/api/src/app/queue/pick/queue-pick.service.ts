@@ -120,7 +120,7 @@ export class QueuePickService {
         throw queueItemNotFound();
       }
       const voiceId = await this.voiceOf(tx, userId);
-      const query = { userId, voiceId, style: item.topic.style, limit: 1 };
+      const query = { userId, voiceId, styles: [item.topic.style], limit: 1 };
 
       const ready = await findReady(tx, query);
       const withoutAudio = ready.length === 0 ? await findWithoutAudio(tx, query) : [];

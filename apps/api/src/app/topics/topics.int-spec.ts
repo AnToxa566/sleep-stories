@@ -108,9 +108,32 @@ describe('GET /api/topics', () => {
     expect(await ids('?style=history&ready=true')).toEqual(new Set());
   });
 
+  it('filters by several styles, alone and with ready and heard, and a style the person lacks adds nothing', async () => {
+    const voiceId = await h.data.voice();
+    const interestId = await h.data.interest();
+    const userId = await h.data.user({ voiceId, interestIds: [interestId], styles: ['facts', 'history'] });
+    const lacking = await h.data.user({ voiceId, interestIds: [interestId], styles: ['facts', 'history', 'fairy_tale'] });
+    const facts = await h.data.topic({ interestId, story: true, audioVoiceIds: [voiceId] });
+    const history = await h.data.topic({ interestId, style: 'history', story: true });
+    const tale = await h.data.topic({ interestId, style: 'fairy_tale', story: true, audioVoiceIds: [voiceId] });
+    const ids = async (query: string, user = userId) => new Set((await rowsOf(user, query)).map((row) => row.id));
+
+    // The list is narrowed, not merely the person's own styles: a third person with all three
+    // styles gets two of them for two keys.
+    expect(await ids('?style=facts&style=history', lacking)).toEqual(new Set([facts.topicId, history.topicId]));
+    expect(await ids('?style=facts&style=history')).toEqual(new Set([facts.topicId, history.topicId]));
+    expect(await ids('?style=facts&style=history&ready=true')).toEqual(new Set([facts.topicId]));
+    expect(await ids('?style=facts&style=fairy_tale')).toEqual(new Set([facts.topicId]));
+    expect(await ids('?style=facts&style=fairy_tale', lacking)).toEqual(new Set([facts.topicId, tale.topicId]));
+
+    await h.data.listen(userId, facts.storyId as string, voiceId);
+    expect(await ids('?style=facts&style=history&heard=true')).toEqual(new Set([facts.topicId]));
+    expect(await ids('?style=facts&style=history&heard=false')).toEqual(new Set([history.topicId]));
+  });
+
   it('answers 400 for an unknown style, a bad ready or heard and an unknown query key', async () => {
     const w = await world();
-    for (const query of ['?style=comedy', '?ready=yes', '?heard=maybe', '?userId=' + randomUUID()]) {
+    for (const query of ['?style=comedy', '?style=facts&style=comedy', '?style=facts&style=facts', '?ready=yes', '?heard=maybe', '?userId=' + randomUUID()]) {
       const response = await list(w.userId, query);
       expect(response.status).toBe(400);
       expect(ApiErrorResponseSchema.parse(response.json)).toMatchObject({ code: 'validation_failed' });

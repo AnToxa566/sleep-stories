@@ -13,6 +13,19 @@ describe('TopicsQuerySchema', () => {
     expect(TopicsQuerySchema.safeParse({ ready: 'false', style: 'history' }).success).toBe(true);
   });
 
+  // The installed app sends one `style`; the app with the «Стиль» sheet repeats the key.
+  it('accepts one style as text and several as a list', () => {
+    expect(TopicsQuerySchema.safeParse({ style: 'facts' }).success).toBe(true);
+    expect(TopicsQuerySchema.safeParse({ style: ['facts', 'history'] }).success).toBe(true);
+    expect(TopicsQuerySchema.safeParse({ style: ['facts', 'fairy_tale', 'history'] }).success).toBe(true);
+  });
+
+  it('rejects a list with an unknown style, a duplicate or nothing in it', () => {
+    expect(TopicsQuerySchema.safeParse({ style: ['facts', 'comedy'] }).success).toBe(false);
+    expect(TopicsQuerySchema.safeParse({ style: ['facts', 'facts'] }).success).toBe(false);
+    expect(TopicsQuerySchema.safeParse({ style: [] }).success).toBe(false);
+  });
+
   it('accepts heard as text, alone or with ready, and rejects other values', () => {
     expect(TopicsQuerySchema.safeParse({ heard: 'true' }).success).toBe(true);
     expect(TopicsQuerySchema.safeParse({ heard: 'false', ready: 'false' }).success).toBe(true);

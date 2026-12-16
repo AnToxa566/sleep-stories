@@ -84,7 +84,7 @@ describe('QueuePickService', () => {
     expect(candidates.findReady).toHaveBeenCalledWith(tx, {
       userId: USER,
       voiceId: id(9),
-      style: 'facts',
+      styles: ['facts'],
       limit: 1,
     });
     expect(candidates.findWithoutStory).not.toHaveBeenCalled();
