@@ -16,6 +16,7 @@ Read `.claude/agent-brief.md` first: it has every architecture and security rule
 - Code, comments and commit messages are in English; user-facing copy is Russian.
 - Before writing setup code for a dependency, check its current documentation. For a native Expo module also read the native signature in `node_modules/<pkg>`, because the types and the docs can be wrong (an example: `expo-crypto` on Android).
 - Do not commit. A person commits.
+- Before creating any file, run the layout check in AGENTS.md ("Layout: where a new file goes"): read the README of that place, and give a new concept or use case its own folder with its spec; never add it flat next to other logic. A new file that breaks this is a defect you fix before reporting the slice.
 - If the plan says a step runs in parallel with another, touch only your own directories and never edit `package.json`, the lockfile or shared config unless the plan assigns that to you.
 
 ## Tests and bugs

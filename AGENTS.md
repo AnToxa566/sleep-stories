@@ -71,6 +71,18 @@ This is the target layout. Create folders when first needed, not before.
 - Do not commit unless the owner asks. Commit types: `chore` (scaffolding, tooling, dependencies, configuration; workspace setup is always `chore`), `feat` (functionality and anything that changes behaviour), `docs`, `build` (CI, containers, deployment), `refactor` (structure changes with no behavioural difference).
 - When a rule is claimed to be enforced by tooling, prove it by breaking it on purpose (add the forbidden import, confirm lint fails, remove it).
 
+### Layout: where a new file goes (owner, 2026-12-27)
+
+The same rule as "Keep pieces of domain logic apart" above, in the form of a check you run before creating a file.
+
+1. Read the README of the place (the table in "Where code goes"). Where there is none, follow these points.
+2. Does the file belong to a concept or use case that already has a folder? Put it there.
+3. Otherwise, or if it is the second file of one concept, or a new use case, make a folder named after it, with the code and its spec. Do not park the file flat next to other logic "for now": the next file will look natural there.
+4. Group by meaning, never by kind of code: no `services`, `components`, `hooks`, `utils` or `types` folders, and no `index.ts` barrels.
+5. Do not tidy older flat files inside a feature; that is a separate refactor (a `refactor` commit).
+
+Nothing in the tools checks this (lint checks only imports between domains), so the check is yours; the reviewer flags a new flat file as blocking.
+
 ## Slices and reviewability
 
 The owner works alone and must stay the owner of the architecture: every change has to be readable and understood before it is committed. Speed comes from small slices, not from big diffs. These rules apply in every mode (`lite`, `standard`, `full`). Only a typo, a one-line config edit or a rename skips them.
