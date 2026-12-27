@@ -14,13 +14,13 @@ type TabCopy = { label: string; icon: IconName };
 const BUILT_TABS: Readonly<Record<string, TabCopy>> = {
   home: { label: strings.nav.today, icon: 'moon' },
   topics: { label: strings.nav.topics, icon: 'compass' },
+  library: { label: strings.nav.library, icon: 'books' },
   settings: { label: strings.nav.settings, icon: 'sliders' },
 };
 
-// The bottom bar of the tabs navigator (the `tabBar` of «Сегодня», «Темы» and «Настройки»). It sits below
+// The bottom bar of the tabs navigator (the `tabBar` of «Сегодня», «Темы», «Библиотека» and «Настройки»). It sits below
 // the screens in the layout, not over them, so no screen reserves space for it. `selected` is
 // state.index, which changes the moment a tab is pressed, before the screen is drawn.
-// The Library is not in the MVP.
 export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom }]}>

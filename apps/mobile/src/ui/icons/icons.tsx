@@ -10,9 +10,10 @@ const PATHS = {
   play: 'M7 4.5v15l12.5-7.5z',
   pause: 'M7.5 5h3v14h-3zM13.5 5h3v14h-3z',
   bell: 'M12 3.5c-3.3 0-5.5 2.4-5.5 5.6v3.3L5 15.5h14l-1.5-3.1V9.1c0-3.2-2.2-5.6-5.5-5.6zM9.8 18.5a2.3 2.3 0 0 0 4.4 0',
-  // Bottom bar (design frame 2a): moon, compass, sliders.
+  // Bottom bar (design frames 2a and 4a): moon, compass, books (three spines), sliders.
   moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
   compass: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM15.5 8.5l-2 5-5 2 2-5z',
+  books: 'M5 4v16M10 4v16M15 4.5l4 15',
   sliders:
     'M4 7h10M18 7h2M4 17h4M12 17h8M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM10 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   // Toasts and the item menu (frames 2a·8 to 2a·11).

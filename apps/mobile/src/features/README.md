@@ -10,6 +10,7 @@ The parts of the app, one folder each. A route in `src/app` puts them on a scree
 | `today` | «Сегодня»: the night queue, the main button, its progress and sheets |
 | `topics` | «Темы» and the topic picker of «Замена»: the list, its filters, topics on request |
 | `player` | The night player |
+| `library` | «Библиотека»: the stories the person has heard, grouped by the date of the listen (`date-groups/`, `library-data/`, `library-list/`) |
 | `settings` | «Настройки»: the rows with the person's choices and account, sign-out; the screens «Рассказчик» (`narrator/`), «Интересы» (`interests/`) and «Стили» (`story-styles/`), each with its save; what the three saves do to the cache (`preference-change/`); the sheet about the generation allowance (`allowance/`); account deletion: the sheet, the check of the typed email and the request (`account-deletion/`) |
 
 ## Inside a feature
@@ -17,7 +18,7 @@ The parts of the app, one folder each. A route in `src/app` puts them on a scree
 - Files are grouped by the part of the feature (`today/main-button`, `player/seek-bar`), not by kind of code: there are no `components`, `hooks` or `utils` folders. A component, its logic and its spec lie together.
 - The root of a feature holds only its entry (`player/PlayerScreen.tsx`) or what the whole feature shares (`onboarding/onboarding-store.ts`). `today/queue-rule-10.spec.ts` stays at the root of `today`: it guards the whole app.
 - A spec lies next to the file it tests. No `index.ts` barrels: import a file directly.
-- No folder inside a feature is called `auth`, `gate`, `onboarding`, `today`, `topics`, `player` or `settings`: the lint check matches those names.
+- No folder inside a feature is called `auth`, `gate`, `onboarding`, `today`, `topics`, `player`, `settings` or `library`: the lint check matches those names.
 
 ## Dependencies
 
@@ -30,6 +31,7 @@ The parts of the app, one folder each. A route in `src/app` puts them on a scree
 | `topics` | `auth` |
 | `player` | `auth` |
 | `settings` | `auth` |
+| `library` | `auth`, `topics` (the row of a story is derived by `topics`; the menu of a story reuses its sheet) |
 
 - `no-restricted-imports` in `apps/mobile/eslint.config.mjs` enforces the table (the `allowedFeatures` map) for relative imports. A change of the table changes the map in the same commit, and a new feature is added to both.
 - A query or a mutation that one feature alone uses lives in that feature, not in `src/api` (`src/api/README.md`).

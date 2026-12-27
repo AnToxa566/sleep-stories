@@ -10,7 +10,8 @@ const allowedFeatures = {
     today: ["auth", "topics"],
     topics: ["auth"],
     player: ["auth"],
-    settings: ["auth"]
+    settings: ["auth"],
+    library: ["auth", "topics"]
 };
 const features = Object.keys(allowedFeatures);
 

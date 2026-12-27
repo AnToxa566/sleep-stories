@@ -103,7 +103,31 @@ export const strings = {
   nav: {
     today: 'Сегодня',
     topics: 'Темы',
+    library: 'Библиотека',
     settings: 'Настройки',
+  },
+
+  // The screen «Библиотека» (design library.dc.html, frames 4a and 4a·2): the stories the person
+  // has heard, in groups by the date of the listen. The status words of a row that is not ready
+  // are those of «Темы» (`topics.row`).
+  library: {
+    title: 'Библиотека',
+    subtitle: 'Истории, которые вы прослушали',
+    groups: {
+      today: 'Сегодня',
+      yesterday: 'Вчера',
+      thisWeek: 'На этой неделе',
+      earlier: 'Ранее',
+    },
+    empty: {
+      text: 'Здесь появятся истории, которые вы прослушаете.',
+      action: 'Выбрать тему →',
+    },
+    errors: {
+      loadFailed: 'Не удалось загрузить библиотеку',
+      loadFailedBody: 'Проверьте интернет и повторите',
+      retry: 'Повторить',
+    },
   },
 
   // The screen «Настройки» (design frame 4b).
@@ -119,8 +143,8 @@ export const strings = {
     generations: 'Генерации',
     logout: 'Выйти',
     dangerZone: 'Опасная зона',
-    // Not the design's text, which also names a library the app does not have
-    // (ARCHITECTURE.md section 7).
+    // Not the design's text, which says «Аккаунт, библиотека и все настройки». The owner keeps
+    // «история» (2026-12-27) although «Библиотека» exists now (ARCHITECTURE.md section 7).
     dangerText: 'Аккаунт, история и все настройки будут удалены без возможности восстановления.',
     deleteAccount: 'Удалить аккаунт',
     // The sheet that confirms the deletion (design frame 4b·2). Its text is `dangerText`,
