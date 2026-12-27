@@ -14,6 +14,7 @@ export * from './queue/continue-night/continue-night';
 export * from './queue/queue-items/queue-items';
 
 export * from './topics/suggest-topics/suggest-topics';
+export * from './topics/heard-list/heard-list';
 export * from './topics/topic-list/topic-list';
 
 export * from './listens/listen-report/listen-report';

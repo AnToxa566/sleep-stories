@@ -1,9 +1,18 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { SuggestionStatusResponseSchema, TopicsResponseSchema } from '@sleep-stories/contracts';
-import type { SuggestionStatusResponse, TopicsResponse } from '@sleep-stories/contracts';
+import {
+  HeardListResponseSchema,
+  SuggestionStatusResponseSchema,
+  TopicsResponseSchema,
+} from '@sleep-stories/contracts';
+import type {
+  HeardListResponse,
+  SuggestionStatusResponse,
+  TopicsResponse,
+} from '@sleep-stories/contracts';
 import { ZodSerializerDto } from 'nestjs-zod';
 import { ListensService } from '../listens/listen-report/listens.service';
 import { CurrentUserId } from '../platform/auth/request/current-user-id.decorator';
+import { HeardListService } from './heard-list/heard-list.service';
 import { SuggestTopicsRequestDto, TopicParamsDto, TopicsQueryDto } from './topics.dto';
 import { TopicSuggestService } from './suggest-topics/topic-suggest.service';
 import { TopicsService } from './topic-list/topics.service';
@@ -17,6 +26,7 @@ export class TopicsController {
     private readonly topics: TopicsService,
     private readonly suggester: TopicSuggestService,
     private readonly listens: ListensService,
+    private readonly library: HeardListService,
   ) {}
 
   // A plain read: it creates no job and writes nothing.
@@ -24,6 +34,15 @@ export class TopicsController {
   @ZodSerializerDto(TopicsResponseSchema)
   list(@CurrentUserId() userId: string, @Query() query: TopicsQueryDto): Promise<TopicsResponse> {
     return this.topics.list(userId, query);
+  }
+
+  // The library, «Библиотека»: the stories the person has heard, newest first. A plain read
+  // with no query and no body; it creates no job (architecture rule 10). The person is the
+  // token only. Its path is a fixed word, and no `:id` GET route exists to shadow it.
+  @Get('heard')
+  @ZodSerializerDto(HeardListResponseSchema)
+  heard(@CurrentUserId() userId: string): Promise<HeardListResponse> {
+    return this.library.list(userId);
   }
 
   // The person's newest topic suggestion and what is left of the cap. A plain read; the app

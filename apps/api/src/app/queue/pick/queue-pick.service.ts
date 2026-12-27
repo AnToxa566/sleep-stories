@@ -4,6 +4,7 @@ import { apiErrorBody } from '../../platform/errors/api-error-body';
 import { lockUserRow } from '../../platform/prisma/lock-user-row/lock-user-row';
 import { PrismaService } from '../../platform/prisma/prisma.service';
 import type { Prisma } from '../../../generated/prisma/client';
+import { readHeardHistory } from '../../listens/heard-history/heard-history';
 import { findEligible, findReady, findWithoutAudio, findWithoutStory } from '../../topics/candidates/topic-candidates';
 import { appendToQueue } from '../append-to-queue/append-to-queue';
 import { queueItemNotFound } from '../item-not-found/queue-item-not-found';
@@ -25,7 +26,11 @@ import { topicUnavailable } from '../../topics/topic-unavailable/topic-unavailab
 // topic that is queued already (skipped quietly), and add and replace may name a topic whose
 // generation failed (the person can start it again), and a topic whose story the person has
 // heard (owner, 2026-11-03: they may want to hear it again). Every other rule stays.
-// «Другая история» keeps the defaults: the server picks, and it never picks a heard story.
+// One more relaxation, in `add` only (owner, 2026-12-27, the library): a story the person has
+// heard may be added although it is outside their current styles or interests, if the library
+// list shows it (`readHeardHistory`: heard, and the person's own topic or a catalogue topic
+// nobody typed). `replace` and «Другая история» keep the finders' rules: «Другая история»
+// takes the defaults, the server picks, and it never picks a heard story.
 @Injectable()
 export class QueuePickService {
   constructor(
@@ -58,8 +63,20 @@ export class QueuePickService {
         includeOwn: true,
         heard: 'include',
       });
-      if (fresh.some((topicId) => !eligible.has(topicId))) {
-        throw topicUnavailable();
+      // The library exemption (owner, 2026-12-27): a story the person has heard and the
+      // library shows may be added although it is outside their current styles or interests.
+      // Only the ids the finders refused are asked, with the same visibility rule as the
+      // library list (`readHeardHistory`), so a typed topic of someone else stays refused.
+      const refused = fresh.filter((topicId) => !eligible.has(topicId));
+      if (refused.length > 0) {
+        const heard = await readHeardHistory(tx, userId, {
+          limit: refused.length,
+          topicIds: refused,
+        });
+        const shown = new Set(heard.map((entry) => entry.topicId));
+        if (refused.some((topicId) => !shown.has(topicId))) {
+          throw topicUnavailable();
+        }
       }
       if (current.length + fresh.length > QUEUE_MAX_ITEMS) {
         throw new BadRequestException(

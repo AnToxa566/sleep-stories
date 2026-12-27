@@ -535,6 +535,68 @@ describe('POST /api/queue/items/:itemId/another', () => {
   });
 });
 
+describe('add: a heard story the library shows (owner, 2026-12-27)', () => {
+  // The person's styles are ['facts'] and they have only `interestId`; every topic below is
+  // outside that, so only the heard exemption can let it in.
+  it('adds a heard story outside the current style or interests, and still refuses unheard or foreign ones (AC-7)', async () => {
+    const w = await world();
+    const otherInterestTopic = (style: 'facts' | 'history') =>
+      h.data.topic({ interestId: w.otherInterestId, story: true, audioVoiceIds: [w.voiceId], style });
+    const heardOtherStyle = await readyTopic(w, { style: 'history' });
+    await h.data.listen(w.userId, heardOtherStyle.storyId as string, w.voiceId);
+    const heardOtherInterest = await otherInterestTopic('facts');
+    await h.data.listen(w.userId, heardOtherInterest.storyId as string, w.voiceId);
+    const unheardOtherStyle = await readyTopic(w, { style: 'history' });
+    const partial = await otherInterestTopic('facts');
+    await h.data.listen(w.userId, partial.storyId as string, w.voiceId, 30);
+    const foreign = await readyTopic(w, { style: 'history' });
+    await h.data.userTopic(w.strangerId, foreign.topicId, 'requested');
+    await h.data.listen(w.userId, foreign.storyId as string, w.voiceId); // a forged listen
+    const foreignCustom = await h.data.topic({ interestId: null, story: true, audioVoiceIds: [w.voiceId] });
+    await h.data.userTopic(w.strangerId, foreignCustom.topicId, 'proposed');
+    await h.data.listen(w.userId, foreignCustom.storyId as string, w.voiceId);
+
+    for (const refused of [unheardOtherStyle, partial, foreign, foreignCustom]) {
+      expectCode(await add(w.userId, [refused.topicId]), 404, 'topic_unavailable');
+    }
+    expect(await itemRows(w.userId)).toEqual([]);
+
+    const response = await add(w.userId, [heardOtherStyle.topicId, heardOtherInterest.topicId]);
+    expect(response.status).toBe(200);
+    expect(responseTopicIds(response)).toEqual([heardOtherStyle.topicId, heardOtherInterest.topicId]);
+    expect(await topicIdsOf(w.userId)).toEqual([heardOtherStyle.topicId, heardOtherInterest.topicId]);
+  });
+
+  it('adds nothing when one id of two is not shown by the library', async () => {
+    const w = await world();
+    const heard = await readyTopic(w, { style: 'history' });
+    await h.data.listen(w.userId, heard.storyId as string, w.voiceId);
+    const unheard = await readyTopic(w, { style: 'history' });
+    expectCode(await add(w.userId, [heard.topicId, unheard.topicId]), 404, 'topic_unavailable');
+    expect(await itemRows(w.userId)).toEqual([]);
+  });
+
+  it('keeps refusing a heard story outside the styles in replace and another', async () => {
+    const w = await world();
+    const item = await oneItem(w);
+    const heard = await readyTopic(w, { style: 'history' });
+    await h.data.listen(w.userId, heard.storyId as string, w.voiceId);
+    expectCode(await replace(w.userId, item.id, heard.topicId), 404, 'topic_unavailable');
+    expectCode(await another(w.userId, item.id), 404, 'topic_unavailable');
+  });
+
+  it('creates no generation job and no user topic when it adds a heard story (AC-8)', async () => {
+    const w = await world();
+    const heard = await readyTopic(w, { style: 'history' });
+    await h.data.listen(w.userId, heard.storyId as string, w.voiceId);
+    const jobsBefore = await h.prisma.generationJob.count();
+    const userTopicsBefore = await h.prisma.userTopic.count();
+    expect((await add(w.userId, [heard.topicId])).status).toBe(200);
+    expect(await h.prisma.generationJob.count()).toBe(jobsBefore);
+    expect(await h.prisma.userTopic.count()).toBe(userTopicsBefore);
+  });
+});
+
 describe('no job and no dismissal', () => {
   it('creates no generation job and writes no dismissed_at in add, replace or another', async () => {
     const w = await world();
