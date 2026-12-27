@@ -123,6 +123,11 @@ export const strings = {
       text: 'Здесь появятся истории, которые вы прослушаете.',
       action: 'Выбрать тему →',
     },
+    // Adding from the menu has no ✓ on the row to show it (unlike «Темы»), so it gets a toast
+    // (owner, 2026-12-27). Removing uses the «Убрали» toast of «Сегодня».
+    toasts: {
+      added: 'Добавили в очередь',
+    },
     errors: {
       loadFailed: 'Не удалось загрузить библиотеку',
       loadFailedBody: 'Проверьте интернет и повторите',

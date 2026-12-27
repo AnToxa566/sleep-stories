@@ -13,11 +13,12 @@ type Props = {
   sections: LibrarySection[];
   // The heading of the screen, scrolled with the list.
   header: ReactElement;
+  onOpenMenu: (view: TopicRowView) => void;
 };
 
 // The groups of «Библиотека» (design frame 4a): a small uppercase label with a hairline under
 // it, then the rows. The labels scroll away with the list (no sticky headers).
-export function LibraryList({ sections, header }: Props) {
+export function LibraryList({ sections, header, onOpenMenu }: Props) {
   return (
     <SectionList
       sections={sections}
@@ -34,7 +35,7 @@ export function LibraryList({ sections, header }: Props) {
       )}
       renderItem={({ item }) => (
         <View style={styles.rowWrap}>
-          <LibraryRow view={item} />
+          <LibraryRow view={item} onOpen={onOpenMenu} />
         </View>
       )}
       contentContainerStyle={{ paddingBottom: spacing.lg }}

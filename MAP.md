@@ -59,7 +59,7 @@ Dependencies go one way and lint enforces them; the table of who may import whom
 | `features/auth`, `features/gate` | Encrypted persistent session; where a person is sent after launch (§8) |
 | `features/onboarding` | Three steps: voice, interests, styles |
 | `features/today`, `features/topics` | The queue screen and the topic lists, filters, menus |
-| `features/library` | «Библиотека»: the heard stories in groups by the phone's calendar date (`GET /api/topics/heard`; a read only; the rows come from `topics`; §7 «Библиотека») |
+| `features/library` | «Библиотека»: the heard stories in groups by the phone's calendar date (`GET /api/topics/heard`; the list reads only; its menu adds to or removes from the queue and unmarks, through the existing hooks, no playing; the rows and the menu sheet come from `topics`; §7 «Библиотека») |
 | `features/player` | The night player: modes, listen reports, the lock-screen control (§7 "The stories player") |
 | `features/settings` | «Настройки»: shows the person's choices, email and allowance (with a sheet that says when spent generations return); «Удалить аккаунт» (the typed email is checked in the app only; `DELETE /api/me`, then sign-out, nothing read in between); of the rest only «Выйти» and the changes of the narrator («Рассказчик», `PUT /api/me/voice`), the interests («Интересы», `PUT /api/me/interests`) and the styles («Стили», `PUT /api/me/styles`) work (§7) |
 | `api`, `config` | The API client, the reads and cache keys several features share (what one feature alone uses lives in it), and public config (Supabase URL and publishable key only) |

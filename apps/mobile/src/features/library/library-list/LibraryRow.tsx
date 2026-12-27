@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/typography/typography';
 import { colors, typeSizes } from '../../../theme/tokens';
 import type { TopicRowView } from '../../topics/topic-list/topic-rows';
@@ -9,16 +9,22 @@ import { libraryMeta } from './library-meta';
 // third) and the row grows with it.
 const LIBRARY_ROW_MIN_HEIGHT = 72;
 
-// A row of «Библиотека»: the title and the data line, nothing to tap and no «✓ Прослушана»
-// (every row here is heard). The story menu comes with its own slice.
-export const LibraryRow = memo(function LibraryRow({ view }: { view: TopicRowView }) {
+type Props = {
+  view: TopicRowView;
+  // A tap on the row: the screen opens the story menu.
+  onOpen: (view: TopicRowView) => void;
+};
+
+// A row of «Библиотека»: the title and the data line, no «✓ Прослушана» (every row here is
+// heard). The whole row is the touch target (its minimum height is 72) and opens the story menu.
+export const LibraryRow = memo(function LibraryRow({ view, onOpen }: Props) {
   return (
-    <View style={styles.row}>
+    <Pressable accessibilityRole="button" onPress={() => onOpen(view)} style={styles.row}>
       <Text style={styles.title} numberOfLines={2}>
         {view.title}
       </Text>
       <Text style={styles.meta}>{libraryMeta(view)}</Text>
-    </View>
+    </Pressable>
   );
 });
 
