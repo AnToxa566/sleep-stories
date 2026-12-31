@@ -10,7 +10,7 @@ Update this file only when a module or boundary appears, an invariant is added, 
 - The app talks to exactly two things: the API (with the user's JWT) and Supabase Auth (to sign in). It never reads tables and never holds a provider key (§2, S-1, S-3).
 - The API (NestJS on Cloud Run) owns authorization, the database (Prisma on Supabase Postgres), the queue and the generation pipeline (§4).
 - Stories are made by background jobs (Cloud Tasks) calling an LLM, then a TTS provider, then storing one audio file (§6).
-- Nothing that costs money starts on its own: a person starts it, within 5 generations per rolling 24 hours (A-10, §6 "Generation is explicit").
+- Nothing that costs money starts on its own: a person starts it, within 20 generations per rolling 24 hours (A-10, §6 "Generation is explicit").
 
 ## 2. Modules and who may import whom (§3)
 
@@ -70,7 +70,7 @@ Lint keeps two directions: `ui` knows no feature ([ui/README.md](apps/mobile/src
 
 ## 5. Invariants (do not break; the text is in AGENTS.md)
 
-- **Money:** story jobs only from an explicit action, under the `users` row lock, 5 per 24 hours (A-10). Guarded by `architecture.spec.ts` and `queue-rule-10.spec.ts`.
+- **Money:** story jobs only from an explicit action, under the `users` row lock, 20 per 24 hours (A-10). Guarded by `architecture.spec.ts` and `queue-rule-10.spec.ts`.
 - **Keys and identity:** keys only on the server; the user id only from the JWT (S-1, S-2).
 - **Data access:** RLS on every table with no policies; private buckets; signed URLs per request, paths in the database (S-3, S-8).
 - **Content vs per-user state:** `topics`, `stories`, `story_audio` have no owner; the listen outcome is derived, never stored (A-4).

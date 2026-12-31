@@ -241,7 +241,7 @@ Reminders only; the decisions are in the linked documents.
 
 These are yours; nothing here decides them.
 
-1. **Open sign-up: kept open (owner, 2026-11-07).** Only the owner and one more person see the app. If it ever goes beyond that, anyone can create unlimited accounts at 5 generations each per 24 hours; this is recorded as open problem 37 in ARCHITECTURE.md.
+1. **Open sign-up: kept open (owner, 2026-11-07).** Only the owner and one more person see the app. If it ever goes beyond that, anyone can create unlimited accounts at 20 generations each per 24 hours; this is recorded as open problem 37 in ARCHITECTURE.md.
 2. **The Artifact Registry cleanup policy: stays at 2 images (owner, 2026-11-07).** It keeps only 2 images and deletes anything older than one day. Two pushes without a successful deploy more than a day apart can delete the image the service runs, and the next cold start then fails until you deploy again; rollback goes back one image only. If that ever happens, run `bash infra/push-image.sh` and `bash infra/deploy.sh <tag>` again.
 3. **Log alerts: decided against (owner, 2026-11-07).** The only alert is the Google Cloud budget, which the owner set by hand; `infra/alerts.sh` has not been run and no log-alert policy exists. The owner says he will ask if he ever wants them. (They would catch, for example, tasks refused with 401 after a configuration drift; no paid call happens in that case, jobs just stay pending.)
 

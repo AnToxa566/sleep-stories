@@ -26,6 +26,7 @@ import { StorageService } from '../providers/storage/storage.service';
 import { TtsProvider, type SynthesizeInput, type SynthesizeResult } from '../providers/tts/tts.provider';
 import { GenerationLimitsService } from '../generation/limits/generation-limits.service';
 import { QueueTopUpService } from '../queue/top-up/queue-top-up.service';
+import { MAX_GENERATIONS_PER_WINDOW } from '../generation/policy/generation-policy';
 
 // The end-to-end pipeline: the real AppModule against the REAL local database,
 // listening on a random port, JOB_QUEUE=local (jobs are dispatched over real HTTP by the
@@ -450,7 +451,7 @@ describe('the whole pipeline over real HTTP', () => {
     // The app's view before the tap: three items, none ready, all five generations left.
     const idle = await queueView(userId);
     expect(idle.items.map((item) => item.state)).toEqual(['not_ready', 'not_ready', 'not_ready']);
-    expect(idle.generations.left).toBe(5);
+    expect(idle.generations.left).toBe(MAX_GENERATIONS_PER_WINDOW);
 
     // The model call is held, so the write is still running while the app looks.
     let releaseWrite!: () => void;
@@ -461,7 +462,7 @@ describe('the whole pipeline over real HTTP', () => {
     // The slot is held from the start: the first item is `creating` and one generation is gone.
     const during = await queueView(userId);
     expect(during.items.map((item) => item.state)).toEqual(['creating', 'not_ready', 'not_ready']);
-    expect(during.generations.left).toBe(4);
+    expect(during.generations.left).toBe(MAX_GENERATIONS_PER_WINDOW - 1);
     releaseWrite();
 
     // suggestion + write + render
@@ -470,7 +471,7 @@ describe('the whole pipeline over real HTTP', () => {
     // After success: the first item is ready, the others are not, and the spent slot stays spent.
     const done = await queueView(userId);
     expect(done.items.map((item) => item.state)).toEqual(['ready', 'not_ready', 'not_ready']);
-    expect(done.generations.left).toBe(4);
+    expect(done.generations.left).toBe(MAX_GENERATIONS_PER_WINDOW - 1);
 
     const jobs = await prisma.generationJob.findMany({ where: { requestedByUserId: userId } });
     expect(jobs.map((job) => job.kind).sort()).toEqual(['render_audio', 'suggest_topics', 'write_story']);

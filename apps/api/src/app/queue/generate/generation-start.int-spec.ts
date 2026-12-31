@@ -13,6 +13,7 @@ import type { Env } from '../../platform/config/env';
 import { PrismaService } from '../../platform/prisma/prisma.service';
 import { JobQueue } from '../../providers/job-queue/job-queue';
 import { StorageService } from '../../providers/storage/storage.service';
+import { MAX_GENERATIONS_PER_WINDOW } from '../../generation/policy/generation-policy';
 
 // The explicit generation start (POST /queue/generate and /queue/items/:itemId/generate),
 // against the REAL local database with the real AppModule. The JobQueue is a recording fake
@@ -246,7 +247,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
 
     expect(reply.status).toBe(200);
     const body = parseQueue(reply);
-    expect(body.generations).toEqual({ left: 4, limit: 5, nextAt: null, fullAt: null });
+    expect(body.generations).toEqual({ left: MAX_GENERATIONS_PER_WINDOW - 1, limit: MAX_GENERATIONS_PER_WINDOW, nextAt: null, fullAt: null });
     expect(body.items.find((item) => item.id === items[0].itemId)?.state).toBe('creating');
     expect(body.items.find((item) => item.id === items[1].itemId)?.state).toBe('not_ready');
     const jobs = await storyJobs(w.userId);
@@ -268,7 +269,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
     const second = await generateOne(w.userId, item.itemId);
 
     expect([first.status, second.status]).toEqual([200, 200]);
-    expect(parseQueue(second).generations.left).toBe(4);
+    expect(parseQueue(second).generations.left).toBe(MAX_GENERATIONS_PER_WINDOW - 1);
     expect(await storyJobCount(w.userId)).toBe(1);
     expect(queue.enqueued).toHaveLength(1);
   });
@@ -294,7 +295,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
       });
     }
     if (exhausted) {
-      await spend(w.userId, 5);
+      await spend(w.userId, MAX_GENERATIONS_PER_WINDOW);
     }
     const before = await storyJobCount(w.userId);
 
@@ -321,7 +322,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
     const active = (await storyJobs(w.userId)).filter((job) => job.status === 'pending');
     expect(active).toHaveLength(1);
     expect(active[0]).toMatchObject({ kind: 'write_story', dedupeKey: `write_story:${item.topicId}` });
-    expect(parseQueue(reply).generations.left).toBe(4);
+    expect(parseQueue(reply).generations.left).toBe(MAX_GENERATIONS_PER_WINDOW - 1);
   });
 
   it('starts a render_audio for a failed render of an existing story (no second write)', async () => {
@@ -387,7 +388,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
   it('refuses a single start at zero left with the exact 429 body and no row', async () => {
     const w = await world();
     const [item] = await notReadyQueue(w.userId, 1);
-    await spend(w.userId, 5);
+    await spend(w.userId, MAX_GENERATIONS_PER_WINDOW);
 
     const reply = await generateOne(w.userId, item.itemId);
 
@@ -467,7 +468,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
     expect(reply.status).toBe(200);
     expect(await storyJobCount(w.userId)).toBe(0);
     const body = parseQueue(reply);
-    expect(body.generations.left).toBe(5);
+    expect(body.generations.left).toBe(MAX_GENERATIONS_PER_WINDOW);
     expect(body.items[0].state).toBe('creating');
     expect(queue.enqueued).toEqual([]);
   });
@@ -476,7 +477,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
     it('counts what the holder inserted: left=1 becomes 0, so the request is refused and creates nothing', async () => {
       const w = await world();
       const [item] = await notReadyQueue(w.userId, 1);
-      await spend(w.userId, 4);
+      await spend(w.userId, MAX_GENERATIONS_PER_WINDOW - 1);
       const unrelated = await data.topic();
 
       const reply = await requestWhileLockHeld(
@@ -505,7 +506,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
     it('answers 200 and creates nothing when the holder already started the SAME item', async () => {
       const w = await world();
       const [item] = await notReadyQueue(w.userId, 1);
-      await spend(w.userId, 4);
+      await spend(w.userId, MAX_GENERATIONS_PER_WINDOW - 1);
 
       const reply = await requestWhileLockHeld(
         w.userId,
@@ -536,7 +537,7 @@ describe('POST /api/queue/items/:itemId/generate', () => {
   it('lets exactly one of two concurrent starts through when one generation is left', async () => {
     const w = await world();
     const items = await notReadyQueue(w.userId, 2);
-    await spend(w.userId, 4);
+    await spend(w.userId, MAX_GENERATIONS_PER_WINDOW - 1);
 
     const replies = await Promise.all(items.map((item) => generateOne(w.userId, item.itemId)));
 
@@ -577,14 +578,14 @@ describe('POST /api/queue/generate', () => {
     expect(pending.map((job) => job.dedupeKey).sort()).toEqual(
       [`write_story:${fresh.topicId}`, `render_audio:${failedWithStory.storyId}:${w.voiceId}`].sort(),
     );
-    expect(parseQueue(reply).generations.left).toBe(3);
+    expect(parseQueue(reply).generations.left).toBe(MAX_GENERATIONS_PER_WINDOW - 2);
     expect(queue.enqueued.sort()).toEqual(pending.map((job) => job.id).sort());
   });
 
   it('is all-or-nothing: three targets with two left gives 429, the exact body and ZERO rows', async () => {
     const w = await world();
     await notReadyQueue(w.userId, 3);
-    await spend(w.userId, 3);
+    await spend(w.userId, MAX_GENERATIONS_PER_WINDOW - 2);
     const before = await storyJobCount(w.userId);
 
     const reply = await generateAll(w.userId);
@@ -597,7 +598,7 @@ describe('POST /api/queue/generate', () => {
 
   it('answers 200 for an empty queue and when everything is ready, also at zero left', async () => {
     const w = await world();
-    await spend(w.userId, 5);
+    await spend(w.userId, MAX_GENERATIONS_PER_WINDOW);
     expect((await generateAll(w.userId)).status).toBe(200);
 
     const topic = await data.topic({ story: true, audioVoiceIds: [w.voiceId] });
@@ -609,7 +610,7 @@ describe('POST /api/queue/generate', () => {
   it('starts all targets when exactly as many generations are left', async () => {
     const w = await world();
     await notReadyQueue(w.userId, 2);
-    await spend(w.userId, 3);
+    await spend(w.userId, MAX_GENERATIONS_PER_WINDOW - 2);
 
     const reply = await generateAll(w.userId);
 

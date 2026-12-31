@@ -4,6 +4,7 @@ import * as heardModule from '../../listens/heard/heard';
 import * as storyState from '../../generation/story-state/story-state';
 import * as suggestionState from '../../topics/suggest-topics/suggestion-state';
 import type { StoryState } from '../../generation/story-state/story-state';
+import { MAX_GENERATIONS_PER_WINDOW } from '../../generation/policy/generation-policy';
 
 jest.mock('../../generation/story-state/story-state', () => ({
   ...jest.requireActual('../../generation/story-state/story-state'),
@@ -74,7 +75,7 @@ describe('QueueReadService.read', () => {
     const { service, prisma, limits, signMany } = build({ preferences: null });
     await expect(service.read(id(1))).resolves.toEqual({
       items: [],
-      generations: { left: 5, limit: 5, nextAt: null, fullAt: null },
+      generations: { left: MAX_GENERATIONS_PER_WINDOW, limit: MAX_GENERATIONS_PER_WINDOW, nextAt: null, fullAt: null },
       collecting: false,
     });
     expect(collectingMock).not.toHaveBeenCalled();
@@ -171,8 +172,8 @@ describe('QueueReadService.read', () => {
     const result = await service.read(id(1));
     expect(limits.recovery).toHaveBeenCalledWith(expect.anything(), id(1));
     expect(result.generations).toEqual({
-      left: 3,
-      limit: 5,
+      left: MAX_GENERATIONS_PER_WINDOW - 2,
+      limit: MAX_GENERATIONS_PER_WINDOW,
       nextAt: '2026-11-28T09:30:00.000Z',
       fullAt: '2026-11-28T21:05:00.000Z',
     });

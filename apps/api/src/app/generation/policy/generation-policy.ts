@@ -7,8 +7,9 @@ import type { JobKind } from '@sleep-stories/contracts';
 
 // Generations one person may use per window. One generation is bringing one story to ready:
 // a `write_story` and the `render_audio` that follows it, or a `render_audio` alone, count as
-// one. Only an explicit start (GenerationStartService) spends one.
-export const MAX_GENERATIONS_PER_WINDOW = 5;
+// one. Only an explicit start (GenerationStartService) spends one. Raised from 5 to 20 by the
+// owner on 2026-12-31: one person uses the app, and the higher provider cost is accepted.
+export const MAX_GENERATIONS_PER_WINDOW = 20;
 
 // `suggest_topics` runs one person may use per window.
 export const MAX_SUGGESTIONS_PER_WINDOW = 5;

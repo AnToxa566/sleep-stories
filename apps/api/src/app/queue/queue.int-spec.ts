@@ -14,6 +14,7 @@ import type { Env } from '../platform/config/env';
 import { PrismaService } from '../platform/prisma/prisma.service';
 import { JobQueue } from '../providers/job-queue/job-queue';
 import { StorageService } from '../providers/storage/storage.service';
+import { MAX_GENERATIONS_PER_WINDOW } from '../generation/policy/generation-policy';
 
 // Runs against the REAL local database with the real AppModule. Only the key source of the
 // access-token verifier is replaced (as in voices.int-spec.ts), and StorageService is a mock
@@ -256,7 +257,7 @@ describe('GET /api/queue', () => {
       audioUrl: 'https://signed.example.test/opaque-0?token=fake',
     });
     // Another person's active job and a failed job hold none of this person's slots.
-    expect(body.generations).toEqual({ left: 5, limit: 5, nextAt: null, fullAt: null });
+    expect(body.generations).toEqual({ left: MAX_GENERATIONS_PER_WINDOW, limit: MAX_GENERATIONS_PER_WINDOW, nextAt: null, fullAt: null });
   });
 
   it('lets the newest job of the key decide', async () => {
@@ -345,7 +346,7 @@ describe('GET /api/queue', () => {
     expect(result.status).toBe(200);
     expect(QueueResponseSchema.parse(result.json)).toEqual({
       items: [],
-      generations: { left: 5, limit: 5, nextAt: null, fullAt: null },
+      generations: { left: MAX_GENERATIONS_PER_WINDOW, limit: MAX_GENERATIONS_PER_WINDOW, nextAt: null, fullAt: null },
       collecting: false,
     });
     expect(signMany).not.toHaveBeenCalled();
@@ -360,22 +361,22 @@ describe('GET /api/queue', () => {
   it('lowers generations.left after a succeeded render in the window, not after a failed one', async () => {
     const w = await world();
     const left = async () => QueueResponseSchema.parse((await getQueue(w.userId)).json).generations.left;
-    expect(await left()).toBe(5);
+    expect(await left()).toBe(MAX_GENERATIONS_PER_WINDOW);
     await data.job({ userId: w.userId, kind: 'render_audio', status: 'failed', hoursAgo: 1 });
-    expect(await left()).toBe(5);
+    expect(await left()).toBe(MAX_GENERATIONS_PER_WINDOW);
     await data.job({ userId: w.userId, kind: 'render_audio', status: 'succeeded', hoursAgo: 25 });
-    expect(await left()).toBe(5);
+    expect(await left()).toBe(MAX_GENERATIONS_PER_WINDOW);
     await data.job({ userId: w.userId, kind: 'render_audio', status: 'succeeded', hoursAgo: 1 });
-    expect(await left()).toBe(4);
+    expect(await left()).toBe(MAX_GENERATIONS_PER_WINDOW - 1);
     await data.job({ userId: w.userId, kind: 'write_story', status: 'running' });
-    expect(await left()).toBe(3);
+    expect(await left()).toBe(MAX_GENERATIONS_PER_WINDOW - 2);
   });
 
   it('does not count another person\'s generations', async () => {
     const w = await world();
     const stranger = await data.user({ voiceId: w.voiceId });
     await data.job({ userId: stranger, kind: 'render_audio', status: 'succeeded', hoursAgo: 1 });
-    expect(QueueResponseSchema.parse((await getQueue(w.userId)).json).generations.left).toBe(5);
+    expect(QueueResponseSchema.parse((await getQueue(w.userId)).json).generations.left).toBe(MAX_GENERATIONS_PER_WINDOW);
   });
 
   describe('when spent generations come back', () => {
@@ -396,8 +397,8 @@ describe('GET /api/queue', () => {
       const later = await data.job({ userId: w.userId, kind: 'render_audio', status: 'succeeded', hoursAgo: 2 });
       const earlier = await data.job({ userId: w.userId, kind: 'render_audio', status: 'succeeded', hoursAgo: 20 });
       expect(await generationsOf(w.userId)).toEqual({
-        left: 3,
-        limit: 5,
+        left: MAX_GENERATIONS_PER_WINDOW - 2,
+        limit: MAX_GENERATIONS_PER_WINDOW,
         nextAt: await backAt(earlier),
         fullAt: await backAt(later),
       });
@@ -415,7 +416,7 @@ describe('GET /api/queue', () => {
       await data.job({ userId: w.userId, kind: 'write_story', status: 'succeeded', hoursAgo: 1 });
       await data.job({ userId: w.userId, kind: 'suggest_topics', status: 'succeeded', hoursAgo: 1 });
       await data.job({ userId: w.userId, kind: 'suggest_topics', status: 'running' });
-      expect(await generationsOf(w.userId)).toEqual({ left: 5, limit: 5, nextAt: null, fullAt: null });
+      expect(await generationsOf(w.userId)).toEqual({ left: MAX_GENERATIONS_PER_WINDOW, limit: MAX_GENERATIONS_PER_WINDOW, nextAt: null, fullAt: null });
     });
 
     it.each([
@@ -426,7 +427,7 @@ describe('GET /api/queue', () => {
     ] as const)('holds a slot with no return time for a %s job that is %s', async (kind, status) => {
       const w = await world();
       await data.job({ userId: w.userId, kind, status });
-      expect(await generationsOf(w.userId)).toEqual({ left: 4, limit: 5, nextAt: null, fullAt: null });
+      expect(await generationsOf(w.userId)).toEqual({ left: MAX_GENERATIONS_PER_WINDOW - 1, limit: MAX_GENERATIONS_PER_WINDOW, nextAt: null, fullAt: null });
     });
 
     it('keeps nextAt and drops fullAt while something is in progress, and a failure frees its slot', async () => {
@@ -434,13 +435,13 @@ describe('GET /api/queue', () => {
       const done = await data.job({ userId: w.userId, kind: 'render_audio', status: 'succeeded', hoursAgo: 3 });
       const active = await data.job({ userId: w.userId, kind: 'render_audio', status: 'running' });
       const nextAt = await backAt(done);
-      expect(await generationsOf(w.userId)).toEqual({ left: 3, limit: 5, nextAt, fullAt: null });
+      expect(await generationsOf(w.userId)).toEqual({ left: MAX_GENERATIONS_PER_WINDOW - 2, limit: MAX_GENERATIONS_PER_WINDOW, nextAt, fullAt: null });
 
       await prisma.generationJob.update({
         where: { id: active },
         data: { status: 'failed', finishedAt: new Date() },
       });
-      expect(await generationsOf(w.userId)).toEqual({ left: 4, limit: 5, nextAt, fullAt: nextAt });
+      expect(await generationsOf(w.userId)).toEqual({ left: MAX_GENERATIONS_PER_WINDOW - 1, limit: MAX_GENERATIONS_PER_WINDOW, nextAt, fullAt: nextAt });
     });
 
     // Guards the drift between the display query and the enforcing one.
