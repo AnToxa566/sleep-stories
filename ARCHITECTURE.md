@@ -443,26 +443,27 @@ Supabase Auth with email and password and Google. The mobile app holds only the 
 
 ## 9. Design language
 
-Chosen from three explored directions: "dark minimal night". The designs produced from the Claude Design prompt are the source of truth for every screen. They are in the folder `design/` at the repository root: an export with one HTML file per screen or flow (`.dc.html` with a shared `support.js`, or, for «Темы», «Подобрать темы» and «Замена» since 2026-12-16, a self-contained bundled `.html`; open a file in a browser, the table below says which one). The folder is git-ignored on purpose: the owner keeps it locally and it is not in the repository or in CI, and EAS is documented to skip git-ignored files (the archive contents were not inspected, section 11, item 22). Anyone building a screen reads the matching design first; if `design/` is missing (a fresh clone), ask the owner rather than inventing a design. The values below were the starting values; the colors used most in the first export (then one file, checked 2026-10-29: `#09070F`, `#E9E3FA`, `#A9A1D2`, `#FF9A7B`, `#F1ECFF`, `#2B1B6B`) match them.
+Chosen from three explored directions: "dark minimal night". The designs produced from the Claude Design prompt are the source of truth for every screen. They live in a claude.ai artifact; the folder `design/` at the repository root is a local copy of it, pulled before use (AGENTS.md, "Source design"). The copy holds one `.dc.html` file per screen or flow with a shared `support.js`; open a file in a browser, the table below says which one. The folder is git-ignored on purpose: it is not in the repository or in CI, and EAS is documented to skip git-ignored files (the archive contents were not inspected, section 11, item 22). Never invent a design: if the artifact cannot be reached, ask the owner. The values below were the starting values; the colors used most in the first export (then one file, checked 2026-10-29: `#09070F`, `#E9E3FA`, `#A9A1D2`, `#FF9A7B`, `#F1ECFF`, `#2B1B6B`) match them.
 
-**Which file holds which design** (file contents checked 2026-11-26; the three bundled files 2026-12-16). The codes are the artboard captions inside the files. A drawn screen is not a requirement: see "Known mistakes in the designs" below and section 10.
+**Which file holds which design** (file contents checked 2026-11-26; file names 2026-12-31). The codes are the artboard captions inside the files. A drawn screen is not a requirement: see "Known mistakes in the designs" below and section 10.
 
 | File in `design/` | What to look for there | Artboards |
 |---|---|---|
 | `onboarding.dc.html` | Sign in (the first screen and «С возвращением»), sign up, the three steps of password recovery, and the onboarding steps: voice, interests and styles, permissions. Its header also states the general look (390×844, dark only) | 1a, 1a·2, 1a·2·1 to 1a·2·3, 1a·3, 1b, 1c, 1d |
 | `today.dc.html` | «Сегодня»: the main button and its captions, the night queue, the story row states, swipe to remove, the menu of a queue story, the ◌ hint sheet, the toasts, the empty and collecting queue, the morning state with heard stories, the ⋯ sheet «Очередь на ночь» | 2a, 2a·1 to 2a·16 |
-| `topics.html` | «Темы»: the list with add and remove, the filter chips and the filter sheets (the multi-choice «Стиль» sheet is the artboard «2b·3а · Фильтр «Стиль» (несколько)»), the picked topics, the «Убрали из очереди» toast, the menu of a heard topic | 2b, 2b·1 to 2b·4 |
-| `find-topics.html` | «Подобрать темы» on «Темы»: the entries («Ещё темы», the end of the list, an empty filter), the sheet with interests and styles (including nothing chosen and no attempts left), the snackbars (started, added, failed) | 2e, 2e·1 to 2e·7 |
-| `replace-story.html` | «Замена»: picking one story instead of a queue item, with the filters | 2d |
+| `topics.dc.html` | «Темы»: the list with add and remove, the filter chips and the filter sheets (the multi-choice «Стиль» sheet is the artboard «2b·3а · Фильтр «Стиль» (несколько)»), the picked topics, the «Убрали из очереди» toast, the menu of a heard topic | 2b, 2b·1 to 2b·4 |
+| `find-topics.dc.html` | «Подобрать темы» on «Темы»: the entries («Ещё темы», the end of the list, an empty filter), the sheet with interests and styles (including nothing chosen and no attempts left), the snackbars (started, added, failed) | 2e, 2e·1 to 2e·7 |
+| `replace-story.dc.html` | «Замена»: picking one story instead of a queue item, with the filters | 2d |
 | `player.dc.html` | The player: playing, dimmed, «Вы спите?» (waiting for a touch), «Засыпаю» | 3a to 3d |
 | `library.dc.html` | «Библиотека»: the list, the story menu, the empty state. The list, the story menu and the empty state are built (2026-12-27, section 7); «Слушать снова», the inline expansion, ratings and favourites in its script are not drawn and not built | 4a, 4a·1, 4a·2 |
 | `settings.dc.html` | Settings: the main screen, the «Генерации» row and its sheet (built, section 7); on the main screen the narrator, interests and styles rows and «Выйти» work (section 7), the confirmation of account deletion (built, section 7; open condition in section 11, item 15), narrator, interests and styles (built, section 7; the styles rows are onboarding's), the toasts after a save (built) | 4b, 4b·1, 4b·2, 4c, 4d, 4e, 4f |
 | `icon.dc.html` | The app icon and the splash screen with their background colors. Its preview images point to `uploads/adaptive-icon.png`, which is not in the export | none |
+| `promo.dc.html` | Promo posters for the app. Not a screen | none |
+| `screenshots/`, `uploads/`, `compat.json` | Reference images and export metadata. Not designs | none |
 | `support.js` | The runtime of the export. No design in it; do not read it | none |
 
 How to read the files:
 
-- A bundled `.html` file (`__bundler` scripts) cannot be read directly: the page source is a JSON string inside `<script type="__bundler/template">`. Decode that string into a temporary file outside the repository (`json.loads`) and read the result; the next rule applies to it.
 - To see what a screen draws, read the markup above `<script type="text/x-dc">`. Most of these files carry a near-identical script with the demo data and states of other screens too, so a text search that hits only the script does not show that the file draws that thing.
 - The links between screens still point to the old file names (`2a%20Today.dc.html`, `index.dc.html` and the like), so in a browser a click from one file to another leads nowhere. Open the target file from the table.
 - When the export changes (a file added, renamed or removed, or a screen moved), update this table in the same change.
